@@ -71,7 +71,8 @@ async function pickModels(base, headers) {
         .map(m => m.name.replace(/^models\//, ""))
         .filter(n => /flash/i.test(n) && !/(image|tts|audio|live|thinking|exp|embedding|vision)/i.test(n));
       // prefer stable names (no "preview"), newest first
-      names.sort((a, b) => (/preview/.test(a) - /preview/.test(b)) || b.localeCompare(a, undefined, { numeric: true }));
+      const rank = n => (/lite/i.test(n) ? 0 : 1) * 2 + (/preview/i.test(n) ? 1 : 0);
+      names.sort((a, b) => rank(a) - rank(b) || b.localeCompare(a, undefined, { numeric: true }));
       const list = [...new Set([...MODELS.filter(m => names.includes(m)), ...names.slice(0, 8)])];
       if (list.length) { cachedModels = list.slice(0, 8); return cachedModels; }
     }
@@ -117,20 +118,31 @@ export default {
     const models = env.MODEL ? [env.MODEL] : await pickModels(base, headers);
     let detail = "no model available";
     let busyCount = 0;
+    const tries = [];
     for (const model of models) {
-      const r = await fetch(`${base}/models/${model}:generateContent`, { method: "POST", headers, body: JSON.stringify(payload) });
-      if (r.ok) {
-        const d = await r.json();
-        const text = (d?.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim();
-        return json({ text: text || "Sorry, I could not answer that. Please try again.", model });
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const r = await fetch(`${base}/models/${model}:generateContent`, { method: "POST", headers, body: JSON.stringify(payload) });
+        if (r.ok) {
+          const d = await r.json();
+          const text = (d?.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim();
+          if (text) return json({ text, model });
+          tries.push(`${model}: empty`);
+          break;
+        }
+        const errText = (await r.text()).slice(0, 160);
+        tries.push(`${model}: ${r.status}`);
+        detail = `${model}: ${r.status} ${errText}`;
+        if (r.status === 400 && /API key/i.test(errText)) return json({ error: "bad key", detail }, 502);
+        if (r.status === 429) { busyCount++; break; }            // no free quota on this model: next model
+        if (r.status === 503 || r.status === 500) {               // Google busy: wait a moment, retry once, then next model
+          if (attempt === 0) { await new Promise(res => setTimeout(res, 1200)); continue; }
+          busyCount++; break;
+        }
+        break;                                                    // 404 etc.: next model
       }
-      const errText = (await r.text()).slice(0, 300);
-      detail = `${model}: ${r.status} ${errText}`;
-      if (r.status === 429) { busyCount++; continue; } // this model has no free quota left: try the next one
-      if (r.status === 400 && /API key/i.test(errText)) return json({ error: "bad key", detail }, 502);
-      // otherwise try the next model
     }
-    if (busyCount === models.length) return json({ error: "busy", detail }, 429);
+    detail = tries.join(" | ").slice(0, 400) || detail;
+    if (busyCount > 0) return json({ error: "busy", detail }, 429);
     return json({ error: "ai error", detail }, 502);
   },
 };

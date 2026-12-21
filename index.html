@@ -184,7 +184,7 @@ const T = {
   hello:"Welcome to United ATS. I can help with our aviation services, training courses and certificates. How can I help?",
   noLeads:"No leads yet. In the chat, ask for a proposal or a course booking and share a name, organisation and email.",
   leadSent:"Lead sent to the sales team (demo)",offline:"The live assistant isn’t connected yet. Once it is, I’ll answer here from the company’s content.",
-  busy:"The assistant is busy. Please try again in a minute.",err:"Something went wrong. Please try again.",
+  busy:"The AI service is very busy right now. Please try again in a minute.",err:"Something went wrong. Please try again.",
   groups:["Aerodrome","Navigation","Software"],askAbout:"Tell me about ",newLead:"New lead",
   f:{name:"Name",organisation:"Organisation",country:"Country",contact:"Contact",language:"Language",summary:"Summary"}},
  ar:{brand:"يونايتد إيه تي إس",status:"المساعد متصل",statusOff:"المساعد غير متصل",banner:"عرض تجريبي من إعداد خالد نجيب · ليس التطبيق الرسمي للشركة",ask:"رسالتك",ph:"اسأل عن الخدمات أو الدورات أو الشهادات…",
@@ -313,13 +313,22 @@ const PREVIEW_RULES = `You are the website assistant of United ATS. Rules: use O
 
 ` + KB;
 
-async function reply(onText){
+async function reply(onText, retried){
  if (WORKER_URL){
+  try { return await callWorker(); }
+  catch(e){ if (!retried && e && (e.code==='rate_limited' || e.code==='http' || e instanceof TypeError)){ await new Promise(r=>setTimeout(r,2500)); return reply(onText, true); } throw e; }
+ }
+ return replyPreview(onText);
+}
+async function callWorker(){
+ {
   const r = await fetch(WORKER_URL, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({messages: msgs.slice(-16)})});
   if (r.status === 429){ let d={}; try{ d = await r.json(); }catch(x){} throw {code:'rate_limited', detail: d.detail}; }
   if (!r.ok){ let d={}; try{ d = await r.json(); }catch(x){} throw {code:'http', detail: (d.error||'') + (d.detail?(' · '+d.detail):'') + ' ['+r.status+']'}; }
   const d = await r.json(); return d.text || '';
  }
+}
+async function replyPreview(onText){
  if (sample){
   const t = msgs.map(m => (m.role==='user'?'Visitor: ':'Assistant: ')+m.content).join('\n');
   const r = await sample(`${PREVIEW_RULES}\n\nCONVERSATION:\n${t}\n\nWrite the assistant's next reply only.`, {cache:false, modelTier:'default', onText:({text})=>onText(text)});
