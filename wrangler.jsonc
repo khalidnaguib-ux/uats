@@ -1,0 +1,10 @@
+{
+  // Cloudflare Worker settings for the assistant. The Gemini key is NOT here:
+  // add it in Cloudflare as a Secret named GEMINI_API_KEY.
+  "name": "uats-assistant",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "vars": {
+    "ALLOWED_ORIGIN": "https://khalidnaguib-ux.github.io"
+  }
+}
