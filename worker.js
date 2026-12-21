@@ -70,7 +70,8 @@ async function pickModels(base, headers) {
         .filter(n => /flash/i.test(n) && !/(image|tts|audio|live|thinking|exp|embedding|vision)/i.test(n));
       // prefer stable names (no "preview"), newest first
       names.sort((a, b) => (/preview/.test(a) - /preview/.test(b)) || b.localeCompare(a, undefined, { numeric: true }));
-      if (names.length) { cachedModels = [...names.slice(0, 4), ...MODELS]; return cachedModels; }
+      const list = [...new Set([...MODELS.filter(m => names.includes(m)), ...names.slice(0, 8)])];
+      if (list.length) { cachedModels = list.slice(0, 8); return cachedModels; }
     }
   } catch (e) {}
   return MODELS;
@@ -113,6 +114,7 @@ export default {
     const headers = { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY };
     const models = env.MODEL ? [env.MODEL] : await pickModels(base, headers);
     let detail = "no model available";
+    let busyCount = 0;
     for (const model of models) {
       const r = await fetch(`${base}/models/${model}:generateContent`, { method: "POST", headers, body: JSON.stringify(payload) });
       if (r.ok) {
@@ -122,10 +124,11 @@ export default {
       }
       const errText = (await r.text()).slice(0, 300);
       detail = `${model}: ${r.status} ${errText}`;
-      if (r.status === 429) return json({ error: "busy", detail }, 429);
+      if (r.status === 429) { busyCount++; continue; } // this model has no free quota left: try the next one
       if (r.status === 400 && /API key/i.test(errText)) return json({ error: "bad key", detail }, 502);
       // otherwise try the next model
     }
+    if (busyCount === models.length) return json({ error: "busy", detail }, 429);
     return json({ error: "ai error", detail }, 502);
   },
 };

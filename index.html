@@ -314,7 +314,7 @@ const PREVIEW_RULES = `You are the website assistant of United ATS. Rules: use O
 async function reply(onText){
  if (WORKER_URL){
   const r = await fetch(WORKER_URL, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({messages: msgs.slice(-16)})});
-  if (r.status === 429) throw {code:'rate_limited'};
+  if (r.status === 429){ let d={}; try{ d = await r.json(); }catch(x){} throw {code:'rate_limited', detail: d.detail}; }
   if (!r.ok){ let d={}; try{ d = await r.json(); }catch(x){} throw {code:'http', detail: (d.error||'') + (d.detail?(' · '+d.detail):'') + ' ['+r.status+']'}; }
   const d = await r.json(); return d.text || '';
  }
@@ -341,7 +341,7 @@ async function ask(text){
   if (m && !leadDone){ try{ const l = JSON.parse(m[1]); if (l && typeof l==='object'){ leads.push(l); leadDone = true; renderLeads(); sys(T[L].leadSent, true); } }catch(e){} }
  }catch(e){
   b.remove(); msgs.pop(); if (e && (e.code==='offline' || e.code==='http' || e instanceof TypeError)) setStatus(false);
-  sys(e && e.code==='offline' ? T[L].offline : e && e.code==='rate_limited' ? T[L].busy : T[L].err + (e && e.detail ? ' — ' + String(e.detail).slice(0,220) : ''));
+  sys(e && e.code==='offline' ? T[L].offline : (e && e.code==='rate_limited' ? T[L].busy : T[L].err) + (e && e.detail ? ' — ' + String(e.detail).slice(0,220) : ''));
  }finally{ busy = false; send.disabled = false; save(); }
 }
 
