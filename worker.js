@@ -6,7 +6,7 @@
 //   ALLOWED_ORIGIN  (Text)    https://khalidnaguib-ux.github.io
 //   MODEL           (Text, optional) a Gemini model id; if empty the list below is tried in order
 
-const MODELS = ["gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+const MODELS = ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
 
 const SYSTEM = `You are the website assistant of United ATS. Follow these rules strictly.
 - Use ONLY the company content below. Never invent projects, clients, prices, dates, staff names, phone numbers or emails. If the answer is not in the content, say so briefly and offer to pass the question to the team.
@@ -57,6 +57,25 @@ NEWS AND PROJECTS
 - ICAO recognised United ATS as Best Training Center for Developing ICAO STPs in 2024. The award was presented at the ICAO Global Implementation Support Symposium (GISS 2025) in Abu Dhabi, 10-12 February 2025, by ICAO Secretary General Juan Carlos Salazar to founder Reda El Madbouly. Egypt's Minister of Civil Aviation commended the company.
 - Heliports project for the Makkah Healthcare Cluster (2024).`;
 
+let cachedModels = null;
+async function pickModels(base, headers) {
+  if (cachedModels) return cachedModels;
+  try {
+    const r = await fetch(`${base}/models?pageSize=200`, { headers });
+    if (r.ok) {
+      const d = await r.json();
+      const names = (d.models || [])
+        .filter(m => (m.supportedGenerationMethods || []).includes("generateContent"))
+        .map(m => m.name.replace(/^models\//, ""))
+        .filter(n => /flash/i.test(n) && !/(image|tts|audio|live|thinking|exp|embedding|vision)/i.test(n));
+      // prefer stable names (no "preview"), newest first
+      names.sort((a, b) => (/preview/.test(a) - /preview/.test(b)) || b.localeCompare(a, undefined, { numeric: true }));
+      if (names.length) { cachedModels = [...names.slice(0, 4), ...MODELS]; return cachedModels; }
+    }
+  } catch (e) {}
+  return MODELS;
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -90,23 +109,23 @@ export default {
       generationConfig: { temperature: 0.4, maxOutputTokens: 700 },
     };
 
-    const models = env.MODEL ? [env.MODEL] : MODELS;
-    let lastStatus = 500;
+    const base = "https://generativelanguage.googleapis.com/v1beta";
+    const headers = { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY };
+    const models = env.MODEL ? [env.MODEL] : await pickModels(base, headers);
+    let detail = "no model available";
     for (const model of models) {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-        body: JSON.stringify(payload),
-      });
-      if (r.status === 429) return json({ error: "busy" }, 429);
+      const r = await fetch(`${base}/models/${model}:generateContent`, { method: "POST", headers, body: JSON.stringify(payload) });
       if (r.ok) {
         const d = await r.json();
         const text = (d?.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim();
-        return json({ text: text || "Sorry, I could not answer that. Please try again." });
+        return json({ text: text || "Sorry, I could not answer that. Please try again.", model });
       }
-      lastStatus = r.status;
-      if (r.status !== 404 && r.status !== 400) break; // only try the next model if this one is not available
+      const errText = (await r.text()).slice(0, 300);
+      detail = `${model}: ${r.status} ${errText}`;
+      if (r.status === 429) return json({ error: "busy", detail }, 429);
+      if (r.status === 400 && /API key/i.test(errText)) return json({ error: "bad key", detail }, 502);
+      // otherwise try the next model
     }
-    return json({ error: "ai error" }, lastStatus === 429 ? 429 : 502);
+    return json({ error: "ai error", detail }, 502);
   },
 };
