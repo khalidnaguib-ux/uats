@@ -52,13 +52,13 @@ button{font:inherit;cursor:pointer;color:inherit}
 .top .t{flex:1}
 .top b{display:block;font-family:'Space Grotesk','Noto Sans Arabic',sans-serif;font-size:18px}
 .top small{color:#B9C8DD;font-size:13px;display:flex;align-items:center;gap:6px}
-.live{width:8px;height:8px;border-radius:50%;background:#3DDC84;display:inline-block}
+.live{width:8px;height:8px;border-radius:50%;background:#3DDC84;display:inline-block}.live.off{background:#9AA8BC}
 .lang{background:var(--deep2);border:1px solid #2B5285;color:#fff;border-radius:12px;min-width:44px;min-height:40px;padding:0 10px;font-weight:600}
 .banner{background:var(--acc);color:var(--acc-ink);font-size:12.5px;padding:6px 14px;text-align:center}
 </style>
 <header class="top">
 <div class="logo" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M2 14l9-2 3-9 2 1-1 8 7 2v2l-7 1 1 6-2 1-3-6-9 0z" fill="#F2A23A"/></svg></div>
-<div class="t"><b data-t="brand">United ATS</b><small><span class="live"></span><span data-t="status">Assistant online</span></small></div>
+<div class="t"><b data-t="brand">United ATS</b><small><span class="live" id="live"></span><span data-t="status" id="status">Assistant online</span></small></div>
 <button class="lang" id="lang" type="button" aria-label="Switch language">ع</button>
 </header>
 <div class="banner" data-t="banner">Concept demo by Khalid Naguib · not the official United ATS app</div>
@@ -173,10 +173,10 @@ button{font:inherit;cursor:pointer;color:inherit}
 {
 /* ===== Settings ===== */
 // After the Cloudflare Worker is set up, paste its address here, e.g. "https://uts-assistant.yourname.workers.dev"
-const WORKER_URL = "";
+const WORKER_URL = "https://uats.gangahoria.workers.dev";
 
 const T = {
- en:{brand:"United ATS",status:"Assistant online",banner:"Concept demo by Khalid Naguib · not the official United ATS app",ask:"Your message",ph:"Ask about services, courses, certificates…",
+ en:{brand:"United ATS",status:"Assistant online",statusOff:"Assistant offline",banner:"Concept demo by Khalid Naguib · not the official United ATS app",ask:"Your message",ph:"Ask about services, courses, certificates…",
   servTitle:"Services",servSub:"Tap any service to ask the assistant about it.",sYears:"years",sProj:"projects",sCourses:"courses",certs:"Certifications shown on the website",
   trTitle:"Training",trSub:"ICAO TRAINAIR PLUS member · courses aligned with ICAO standards",trNote:"Tap a course to ask the assistant for dates and fees. Registration is on the company portal.",
   leadTitle:"Leads for sales",leadSub:"What the sales team receives when a visitor asks for a proposal or booking. Demo only: leads stay on this device.",
@@ -187,7 +187,7 @@ const T = {
   busy:"The assistant is busy. Please try again in a minute.",err:"Something went wrong. Please try again.",
   groups:["Aerodrome","Navigation","Software"],askAbout:"Tell me about ",newLead:"New lead",
   f:{name:"Name",organisation:"Organisation",country:"Country",contact:"Contact",language:"Language",summary:"Summary"}},
- ar:{brand:"يونايتد إيه تي إس",status:"المساعد متصل",banner:"عرض تجريبي من إعداد خالد نجيب · ليس التطبيق الرسمي للشركة",ask:"رسالتك",ph:"اسأل عن الخدمات أو الدورات أو الشهادات…",
+ ar:{brand:"يونايتد إيه تي إس",status:"المساعد متصل",statusOff:"المساعد غير متصل",banner:"عرض تجريبي من إعداد خالد نجيب · ليس التطبيق الرسمي للشركة",ask:"رسالتك",ph:"اسأل عن الخدمات أو الدورات أو الشهادات…",
   servTitle:"الخدمات",servSub:"اضغط على أي خدمة لتسأل المساعد عنها.",sYears:"عامًا",sProj:"مشروع",sCourses:"دورة",certs:"الشهادات المعروضة على الموقع",
   trTitle:"التدريب",trSub:"عضو برنامج TRAINAIR PLUS التابع للإيكاو · دورات وفق معايير الإيكاو",trNote:"اضغط على دورة لتسأل المساعد عن المواعيد والرسوم. التسجيل عبر بوابة الشركة.",
   leadTitle:"العملاء المحتملون",leadSub:"ما يصل لفريق المبيعات عندما يطلب الزائر عرضًا أو حجزًا. للعرض فقط: البيانات تبقى على هذا الجهاز.",
@@ -213,7 +213,7 @@ const QUICK = {
 const $ = id => document.getElementById(id);
 const isAr = s => /[\u0600-\u06FF]/.test(s);
 const log = $('log'), q = $('q'), send = $('send');
-let L = 'en', msgs = [], leads = [], busy = false, leadDone = false, sample = null, seen = 0;
+let online = !!WORKER_URL, L = 'en', msgs = [], leads = [], busy = false, leadDone = false, sample = null, seen = 0;
 
 function load(){ try{ const d = JSON.parse(localStorage.getItem('uts-demo')||'{}'); msgs = d.msgs||[]; leads = d.leads||[]; leadDone = !!d.leadDone; L = d.L||'en'; }catch(e){} }
 function save(){ try{ localStorage.setItem('uts-demo', JSON.stringify({msgs:msgs.slice(-30),leads,leadDone,L})); }catch(e){} }
@@ -222,7 +222,7 @@ function applyLang(){
  const t = T[L];
  document.documentElement.lang = L; document.documentElement.dir = L==='ar'?'rtl':'ltr';
  document.querySelectorAll('[data-t]').forEach(e => { if (t[e.dataset.t]) e.textContent = t[e.dataset.t]; });
- q.placeholder = t.ph; $('lang').textContent = L==='ar' ? 'EN' : 'ع';
+ q.placeholder = t.ph; if (document.getElementById('status')) setStatus(online); $('lang').textContent = L==='ar' ? 'EN' : 'ع';
  const i = L==='ar'?1:0;
  $('servList').innerHTML = SERV.map((g,gi)=>`<p class="grp">${t.groups[gi]}</p>`+g.map(s=>`<button class="item" type="button" data-ask="${s[i]}"><span class="ic">${s[0][0]}</span><span>${s[i]}</span><span class="chev">›</span></button>`).join('')).join('');
  $('trList').innerHTML = TRAIN.map(c=>`<button class="item" type="button" data-ask="${c[i+1]}"><span class="ic">${c[0].slice(0,3)}</span><span>${c[i+1]}<small>${c[i+3]}</small></span><span class="chev">›</span></button>`).join('');
@@ -230,6 +230,7 @@ function applyLang(){
  renderLeads();
 }
 
+function setStatus(on){ const t=T[L]; $('live').classList.toggle('off',!on); $('status').textContent = on ? t.status : t.statusOff; online = on; }
 function bubble(role, text){
  const d = document.createElement('div');
  d.className = 'msg ' + (role==='user'?'me':'bot');
@@ -332,13 +333,14 @@ async function ask(text){
  const b = document.createElement('div'); b.className='msg bot'; b.innerHTML='<span class="typing"><i></i><i></i><i></i></span>'; log.appendChild(b); log.scrollTop=log.scrollHeight;
  try{
   const full = await reply(t => { const s = clean(t); if (s){ b.textContent = s; b.dir = isAr(s)?'rtl':'ltr'; log.scrollTop = log.scrollHeight; } });
+  setStatus(true);
   const shown = clean(full) || '…';
   b.textContent = shown; b.dir = isAr(shown)?'rtl':'ltr';
   msgs.push({role:'assistant',content:shown});
   const m = full.match(/@@LEAD\s*(\{[\s\S]*\})/);
   if (m && !leadDone){ try{ const l = JSON.parse(m[1]); if (l && typeof l==='object'){ leads.push(l); leadDone = true; renderLeads(); sys(T[L].leadSent, true); } }catch(e){} }
  }catch(e){
-  b.remove(); msgs.pop();
+  b.remove(); msgs.pop(); if (e && (e.code==='offline' || e.code==='http' || e instanceof TypeError)) setStatus(false);
   sys(e && e.code==='offline' ? T[L].offline : e && e.code==='rate_limited' ? T[L].busy : T[L].err);
  }finally{ busy = false; send.disabled = false; save(); }
 }
