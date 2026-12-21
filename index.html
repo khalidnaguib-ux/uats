@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B2545">
+<title>United ATS assistant</title>
+<meta name="claude:search" content="A phone-style app demo of an AI assistant for an aviation consultancy and training company. Visitors chat in English, Arabic or French about flight procedure design, aeronautical surveys, airspace design and training courses, browse services and course areas, and a Leads tab shows the sales enquiries the chats produce. Also known as a chatbot app mock-up or lead-capture assistant prototype.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=Noto+Sans+Arabic:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#E9EEF5,#060C16);--app:light-dark(#F5F7FB,#0B1424);--ink:light-dark(#0B1B33,#E8EEF6);--soft:light-dark(#5A6A82,#9DAEC6);--card:light-dark(#FFFFFF,#13213A);--line:light-dark(#DDE4EE,#22324D);--deep:#0B2545;--deep2:#163A68;--acc:#F2A23A;--acc-ink:#0B1B33;--bot:light-dark(#FFFFFF,#16284A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,'Noto Sans Arabic',Arial,sans-serif;overflow:hidden}
+[dir=rtl] body,[dir=rtl] .app{font-family:'Noto Sans Arabic',Tahoma,sans-serif}
+h1,h2,h3{font-family:'Space Grotesk','Noto Sans Arabic',Inter,sans-serif;line-height:1.1;margin:0}
+button{font:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.stage{height:100%;display:flex;align-items:center;justify-content:center;gap:48px;padding:0}
+.side{display:none;max-width:380px}
+.side h1{font-size:44px;margin:12px 0 16px}
+.side p{color:var(--soft);margin:0 0 14px}
+.side .pill{display:inline-block;background:var(--acc);color:var(--acc-ink);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600}
+.app{position:relative;width:100%;height:100%;background:var(--app);display:flex;flex-direction:column;overflow:hidden}
+@media(min-width:900px){
+ .stage{padding:24px}
+ .side{display:block}
+ .app{width:400px;height:min(820px,calc(100vh - 48px));border-radius:44px;border:10px solid #0A1220;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+}
+</style>
+<div class="stage">
+<aside class="side">
+<span class="pill">Concept demo</span>
+<h1>An AI assistant that works like an app</h1>
+<p>Prepared by Khalid Naguib for United ATS. Not the official website or app.</p>
+<p>Ask anything about services, courses or certificates in English, Arabic or French. Request a proposal to see the lead reach the Leads tab.</p>
+</aside>
+
+<div class="app" id="app">
+
+<style>
+.top{background:var(--deep);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;display:flex;align-items:center;gap:12px}
+.logo{width:42px;height:42px;border-radius:14px;background:var(--deep2);display:grid;place-items:center;flex:none}
+.top .t{flex:1}
+.top b{display:block;font-family:'Space Grotesk','Noto Sans Arabic',sans-serif;font-size:18px}
+.top small{color:#B9C8DD;font-size:13px;display:flex;align-items:center;gap:6px}
+.live{width:8px;height:8px;border-radius:50%;background:#3DDC84;display:inline-block}
+.lang{background:var(--deep2);border:1px solid #2B5285;color:#fff;border-radius:12px;min-width:44px;min-height:40px;padding:0 10px;font-weight:600}
+.banner{background:var(--acc);color:var(--acc-ink);font-size:12.5px;padding:6px 14px;text-align:center}
+</style>
+<header class="top">
+<div class="logo" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M2 14l9-2 3-9 2 1-1 8 7 2v2l-7 1 1 6-2 1-3-6-9 0z" fill="#F2A23A"/></svg></div>
+<div class="t"><b data-t="brand">United ATS</b><small><span class="live"></span><span data-t="status">Assistant online</span></small></div>
+<button class="lang" id="lang" type="button" aria-label="Switch language">ع</button>
+</header>
+<div class="banner" data-t="banner">Concept demo by Khalid Naguib · not the official United ATS app</div>
+
+<style>
+.views{flex:1;position:relative;overflow:hidden}
+.view{position:absolute;inset:0;overflow-y:auto;padding:16px;display:none}
+.view.on{display:block}
+#v-chat{display:none;flex-direction:column;padding:0}
+#v-chat.on{display:flex}
+.log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:84%;padding:11px 14px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15.5px;animation:pop .2s ease-out}
+.me{align-self:flex-end;background:var(--deep);color:#fff;border-end-end-radius:6px}
+.bot{align-self:flex-start;background:var(--bot);border:1px solid var(--line);border-end-start-radius:6px}
+.sys{align-self:center;font-size:12.5px;color:var(--soft);text-align:center;max-width:92%}
+.sys.ok{background:#E6F7EE;color:#0E5A33;border-radius:999px;padding:4px 12px}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.typing{display:inline-flex;gap:4px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--soft);animation:blink 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.quick{display:flex;gap:8px;overflow-x:auto;padding:0 12px 10px;scrollbar-width:none}
+.quick button{flex:none;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:9px 14px;min-height:40px;font-size:14px;white-space:nowrap}
+.composer{display:flex;gap:8px;align-items:flex-end;padding:10px 12px;border-top:1px solid var(--line);background:var(--app)}
+.composer textarea{flex:1;resize:none;font:16px/1.4 inherit;font-family:inherit;padding:11px 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:46px;max-height:120px}
+.sendb{width:46px;height:46px;border-radius:50%;border:0;background:var(--acc);display:grid;place-items:center;flex:none}
+.sendb:disabled{opacity:.45;cursor:default}
+[dir=rtl] .sendb svg{transform:scaleX(-1)}
+</style>
+<div class="views">
+<section class="view on" id="v-chat" aria-label="Chat">
+<div class="log" id="log" aria-live="polite"></div>
+<div class="quick" id="quick"></div>
+<form class="composer" id="form">
+<label for="q" style="position:absolute;left:-9999px" data-t="ask">Your message</label>
+<textarea id="q" rows="1" data-tp="ph"></textarea>
+<button class="sendb" id="send" type="submit" aria-label="Send"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M3 11l18-8-8 18-2-7z" fill="#0B1B33"/></svg></button>
+</form>
+</section>
+
+<style>
+.h2{font-size:22px;margin:4px 0 4px}
+.sub{color:var(--soft);font-size:14px;margin:0 0 14px}
+.grp{font-weight:700;font-size:13px;color:var(--soft);margin:18px 0 8px;text-transform:none}
+.item{width:100%;display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:8px;text-align:start;min-height:56px}
+.item .ic{width:36px;height:36px;border-radius:10px;background:#FDF1DF;color:#8A5200;display:grid;place-items:center;flex:none;font-weight:700;font-family:'Space Grotesk',sans-serif}
+.item span{flex:1}
+.item small{display:block;color:var(--soft);font-size:13px}
+.chev{color:var(--soft)}
+[dir=rtl] .chev{transform:scaleX(-1)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.stat{background:var(--deep);color:#fff;border-radius:16px;padding:12px}
+.stat b{display:block;font-family:'Space Grotesk',sans-serif;font-size:24px;color:var(--acc)}
+.stat span{font-size:12.5px;color:#C9D6E8}
+.badges{display:flex;flex-wrap:wrap;gap:8px}
+.badges span{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13.5px}
+</style>
+<section class="view" id="v-services" aria-label="Services">
+<h2 class="h2" data-t="servTitle">Services</h2>
+<p class="sub" data-t="servSub">Tap any service to ask the assistant about it.</p>
+<div class="stats">
+<div class="stat"><b>20+</b><span data-t="sYears">years</span></div>
+<div class="stat"><b>300+</b><span data-t="sProj">projects</span></div>
+<div class="stat"><b>400+</b><span data-t="sCourses">courses</span></div>
+</div>
+<div id="servList"></div>
+<p class="grp" data-t="certs">Certifications shown on the website</p>
+<div class="badges"><span>GACA ANSC 2023–2028</span><span>ICAO IFPD</span><span>ISO 9001</span><span>ICAO TRAINAIR PLUS</span><span>ACI</span><span>SLCAA</span><span>JSRS</span></div>
+</section>
+
+<section class="view" id="v-training" aria-label="Training">
+<h2 class="h2" data-t="trTitle">Training</h2>
+<p class="sub" data-t="trSub">Approved training organization · Cairo, Abu Dhabi, Tunis · 5 to 30 days</p>
+<div id="trList"></div>
+<p class="sub" style="margin-top:12px" data-t="trNote">Exact dates and fees come from the registration portal. Ask the assistant to find a course.</p>
+</section>
+
+<style>
+.lead{background:var(--card);border:1px solid var(--line);border-inline-start:6px solid var(--acc);border-radius:16px;padding:14px;margin-bottom:10px}
+.lead b{font-family:'Space Grotesk','Noto Sans Arabic',sans-serif}
+.lead dl{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:3px 10px;margin:8px 0 0;font-size:14px}
+.lead dt{color:var(--soft)}.lead dd{margin:0;overflow-wrap:anywhere}
+.empty{border:2px dashed var(--line);border-radius:16px;padding:22px;color:var(--soft);font-size:14.5px}
+</style>
+<section class="view" id="v-leads" aria-label="Leads">
+<h2 class="h2" data-t="leadTitle">Leads for sales</h2>
+<p class="sub" data-t="leadSub">What the sales team receives when a visitor asks for a proposal or booking. Demo only: leads stay on this device.</p>
+<div id="leads"></div>
+</section>
+</div>
+
+<style>
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);background:var(--card);padding-bottom:env(safe-area-inset-bottom)}
+.tab{background:none;border:0;padding:8px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--soft);min-height:56px;position:relative}
+.tab svg{width:24px;height:24px}
+.tab[aria-selected=true]{color:var(--deep);font-weight:600}
+:root[data-theme=dark] .tab[aria-selected=true]{color:var(--acc)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tab[aria-selected=true]{color:var(--acc)}}
+.count{position:absolute;top:4px;inset-inline-end:calc(50% - 22px);background:#E0452B;color:#fff;border-radius:999px;font-size:11px;min-width:18px;height:18px;padding:0 5px;display:none;align-items:center;justify-content:center}
+.count.on{display:flex}
+</style>
+<nav class="tabs" role="tablist">
+<button class="tab" role="tab" aria-selected="true" data-v="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg><span data-t="tChat">Assistant</span></button>
+<button class="tab" role="tab" aria-selected="false" data-v="services"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 14l8-2 3-8 2 1-1 7 6 2v2l-6 1 1 5-2 1-3-5H3z"/></svg><span data-t="tServ">Services</span></button>
+<button class="tab" role="tab" aria-selected="false" data-v="training"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 3 9 3 12 0v-5"/></svg><span data-t="tTrain">Training</span></button>
+<button class="tab" role="tab" aria-selected="false" data-v="leads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg><span data-t="tLeads">Leads</span><i class="count" id="count"></i></button>
+</nav>
+</div>
+</div>
+
+<script>
+{
+/* ===== Settings ===== */
+// After the Cloudflare Worker is set up, paste its address here, e.g. "https://uts-assistant.yourname.workers.dev"
+const WORKER_URL = "";
+
+const T = {
+ en:{brand:"United ATS",status:"Assistant online",banner:"Concept demo by Khalid Naguib · not the official United ATS app",ask:"Your message",ph:"Ask about services, courses, certificates…",
+  servTitle:"Services",servSub:"Tap any service to ask the assistant about it.",sYears:"years",sProj:"projects",sCourses:"courses",certs:"Certifications shown on the website",
+  trTitle:"Training",trSub:"ICAO TRAINAIR PLUS member · courses aligned with ICAO standards",trNote:"Tap a course to ask the assistant for dates and fees. Registration is on the company portal.",
+  leadTitle:"Leads for sales",leadSub:"What the sales team receives when a visitor asks for a proposal or booking. Demo only: leads stay on this device.",
+  tChat:"Assistant",tServ:"Services",tTrain:"Training",tLeads:"Leads",
+  hello:"Welcome to United ATS. I can help with our aviation services, training courses and certificates. How can I help?",
+  noLeads:"No leads yet. In the chat, ask for a proposal or a course booking and share a name, organisation and email.",
+  leadSent:"Lead sent to the sales team (demo)",offline:"The live assistant isn’t connected yet. Once it is, I’ll answer here from the company’s content.",
+  busy:"The assistant is busy. Please try again in a minute.",err:"Something went wrong. Please try again.",
+  groups:["Aerodrome","Navigation","Software"],askAbout:"Tell me about ",newLead:"New lead",
+  f:{name:"Name",organisation:"Organisation",country:"Country",contact:"Contact",language:"Language",summary:"Summary"}},
+ ar:{brand:"يونايتد إيه تي إس",status:"المساعد متصل",banner:"عرض تجريبي من إعداد خالد نجيب · ليس التطبيق الرسمي للشركة",ask:"رسالتك",ph:"اسأل عن الخدمات أو الدورات أو الشهادات…",
+  servTitle:"الخدمات",servSub:"اضغط على أي خدمة لتسأل المساعد عنها.",sYears:"عامًا",sProj:"مشروع",sCourses:"دورة",certs:"الشهادات المعروضة على الموقع",
+  trTitle:"التدريب",trSub:"عضو برنامج TRAINAIR PLUS التابع للإيكاو · دورات وفق معايير الإيكاو",trNote:"اضغط على دورة لتسأل المساعد عن المواعيد والرسوم. التسجيل عبر بوابة الشركة.",
+  leadTitle:"العملاء المحتملون",leadSub:"ما يصل لفريق المبيعات عندما يطلب الزائر عرضًا أو حجزًا. للعرض فقط: البيانات تبقى على هذا الجهاز.",
+  tChat:"المساعد",tServ:"الخدمات",tTrain:"التدريب",tLeads:"العملاء",
+  hello:"أهلًا بك في يونايتد إيه تي إس. يمكنني مساعدتك في خدمات الطيران والدورات التدريبية والشهادات. كيف أساعدك؟",
+  noLeads:"لا يوجد عملاء بعد. اطلب في المحادثة عرض سعر أو حجز دورة واذكر الاسم والجهة والبريد.",
+  leadSent:"تم إرسال بيانات العميل لفريق المبيعات (تجريبي)",offline:"المساعد الحي غير متصل بعد. عند تشغيله سأجيب هنا من محتوى الشركة.",
+  busy:"المساعد مشغول، حاول مرة أخرى بعد دقيقة.",err:"حدث خطأ، حاول مرة أخرى.",
+  groups:["المطارات","الملاحة الجوية","البرمجيات"],askAbout:"حدثني عن ",newLead:"عميل جديد",
+  f:{name:"الاسم",organisation:"الجهة",country:"الدولة",contact:"التواصل",language:"اللغة",summary:"الملخص"}}
+};
+const SERV = [
+ [["Aerodrome certification consultancy","استشارات اعتماد المطارات"],["Aeronautical surveys","المسح الملاحي"],["Airport planning and design","تخطيط وتصميم المطارات"],["CNS maintenance","صيانة أنظمة الاتصال والملاحة والمراقبة"],["Terrain and obstacle data (eTOD)","بيانات التضاريس والعوائق (eTOD)"]],
+ [["Instrument flight procedure design (PBN)","تصميم إجراءات الطيران الآلي (PBN)"],["Airspace management and design","إدارة وتصميم المجال الجوي"],["Flight validation and inspection","التحقق والتفتيش الجوي"],["Aeronautical charts and studies","الخرائط والدراسات الملاحية"],["GIS for aviation","نظم المعلومات الجغرافية للطيران"]],
+ [["Aerodrome safeguarding tools","أدوات حماية محيط المطارات"],["Airport web geo portal","بوابة المطار الجغرافية"],["Radar simulator","محاكي الرادار"]]
+];
+const TRAIN = [["PFB","Aerodrome Pre-Flight Bulletin Issuance","إصدار نشرة ما قبل الطيران للمطارات","5 days · Cairo, Abu Dhabi, Tunis","5 أيام · القاهرة، أبوظبي، تونس"],["CRT","Basic Aeronautical Cartography","أساسيات الخرائط الملاحية","10 days · Cairo, Abu Dhabi","10 أيام · القاهرة، أبوظبي"],["SEC","Aviation Security Management (AVSEC)","إدارة أمن الطيران","5 days · Cairo","5 أيام · القاهرة"],["PinS","Point in Space Operation Procedure Design","تصميم إجراءات عمليات النقطة في الفضاء (PinS)","8 days · Cairo, Tunis, Abu Dhabi","8 أيام · القاهرة، تونس، أبوظبي"],["GIS","Aeronautical Charts based on GIS","إنتاج الخرائط الملاحية بنظم المعلومات الجغرافية","10 days · Cairo, Tunis, Abu Dhabi","10 أيام · القاهرة، تونس، أبوظبي"],["ATS","Air Traffic Services Induction (ICAO 051)","مدخل خدمات الحركة الجوية (ICAO 051)","30 days · Tunis, Cairo","30 يومًا · تونس، القاهرة"],["SAR","Search and Rescue Administrator","مسؤول البحث والإنقاذ","10 days · Abu Dhabi, Cairo, Tunis","10 أيام · أبوظبي، القاهرة، تونس"],["AWI","Safety Oversight Airworthiness Inspectors","مفتشو صلاحية الطيران والرقابة على السلامة","10 days · Abu Dhabi, Tunis, Cairo","10 أيام · أبوظبي، تونس، القاهرة"],["AIP","NOTAM/AIP Management","إدارة النوتام ودليل الطيران","10 days · Cairo, Abu Dhabi, Tunis","10 أيام · القاهرة، أبوظبي، تونس"]];
+const QUICK = {
+ en:["Do you design RNP approaches?","Which certificates do you hold?","I need an eTOD survey proposal","ATC courses in Cairo?","Parlez-vous français ?"],
+ ar:["هل تصممون إجراءات اقتراب RNP؟","ما الشهادات التي لديكم؟","أريد عرضًا لمسح بيانات العوائق","دورات مراقبة جوية في القاهرة؟","Do you train in Abu Dhabi?"]
+};
+
+const $ = id => document.getElementById(id);
+const isAr = s => /[\u0600-\u06FF]/.test(s);
+const log = $('log'), q = $('q'), send = $('send');
+let L = 'en', msgs = [], leads = [], busy = false, leadDone = false, sample = null, seen = 0;
+
+function load(){ try{ const d = JSON.parse(localStorage.getItem('uts-demo')||'{}'); msgs = d.msgs||[]; leads = d.leads||[]; leadDone = !!d.leadDone; L = d.L||'en'; }catch(e){} }
+function save(){ try{ localStorage.setItem('uts-demo', JSON.stringify({msgs:msgs.slice(-30),leads,leadDone,L})); }catch(e){} }
+
+function applyLang(){
+ const t = T[L];
+ document.documentElement.lang = L; document.documentElement.dir = L==='ar'?'rtl':'ltr';
+ document.querySelectorAll('[data-t]').forEach(e => { if (t[e.dataset.t]) e.textContent = t[e.dataset.t]; });
+ q.placeholder = t.ph; $('lang').textContent = L==='ar' ? 'EN' : 'ع';
+ const i = L==='ar'?1:0;
+ $('servList').innerHTML = SERV.map((g,gi)=>`<p class="grp">${t.groups[gi]}</p>`+g.map(s=>`<button class="item" type="button" data-ask="${s[i]}"><span class="ic">${s[0][0]}</span><span>${s[i]}</span><span class="chev">›</span></button>`).join('')).join('');
+ $('trList').innerHTML = TRAIN.map(c=>`<button class="item" type="button" data-ask="${c[i+1]}"><span class="ic">${c[0].slice(0,3)}</span><span>${c[i+1]}<small>${c[i+3]}</small></span><span class="chev">›</span></button>`).join('');
+ $('quick').innerHTML = QUICK[L].map(s=>`<button type="button" dir="${isAr(s)?'rtl':'ltr'}">${s}</button>`).join('');
+ renderLeads();
+}
+
+function bubble(role, text){
+ const d = document.createElement('div');
+ d.className = 'msg ' + (role==='user'?'me':'bot');
+ d.dir = isAr(text)?'rtl':'ltr'; d.textContent = text;
+ log.appendChild(d); log.scrollTop = log.scrollHeight; return d;
+}
+function sys(text, ok){ const d=document.createElement('div'); d.className='sys'+(ok?' ok':''); d.textContent=text; log.appendChild(d); log.scrollTop=log.scrollHeight; }
+
+function renderLeads(){
+ const t = T[L], box = $('leads');
+ if (!leads.length){ box.innerHTML = `<div class="empty">${t.noLeads}</div>`; }
+ else {
+  box.textContent = '';
+  for (const l of leads.slice().reverse()){
+   const c = document.createElement('div'); c.className='lead';
+   const h = document.createElement('b'); h.textContent = t.newLead + ' · ' + (l.interest||''); c.appendChild(h);
+   const dl = document.createElement('dl');
+   for (const k of ['name','organisation','country','contact','language','summary']){
+    if (!l[k]) continue;
+    const dt=document.createElement('dt'); dt.textContent=t.f[k]; const dd=document.createElement('dd'); dd.textContent=String(l[k]); dl.append(dt,dd);
+   }
+   c.appendChild(dl); box.appendChild(c);
+  }
+ }
+ const n = leads.length - seen, ct = $('count');
+ ct.textContent = n; ct.classList.toggle('on', n>0);
+}
+
+function show(v){
+ document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.v===v));
+ document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id==='v-'+v));
+ if (v==='leads'){ seen = leads.length; renderLeads(); }
+}
+
+const clean = t => { const i = t.indexOf('@@LEAD'); return (i>=0?t.slice(0,i):t).trim(); };
+
+/* Same rules and content as the Worker, used only for the in-Claude preview */
+const KB = `COMPANY CONTENT (from unitedats.com, as of 20 December 2026)
+
+ABOUT
+- United ATS (United Aviation Technology Services) is an Egyptian private company providing aviation technology services in the Middle East and Africa. It describes itself as the first Egyptian private company to provide aviation technology services in the Middle East and Africa.
+- History: it began as United Space in 1999, aiming to improve air navigation services in Egypt and North Africa.
+- The home page says over 20 years of experience and over 300 successful projects; the about page says it works in more than twenty countries.
+- Founder and General Manager: Reda El Madbouly. Head of the Course Development Unit: Dr. Abdelkarim Elhabashy.
+- Headquarters: Second District, Commercial Center, Building 16, Obour City, Egypt.
+- Mission: play an active part in aviation safety by providing competent, professional services that meet international standards. Vision: become a recognized global leader in aviation technology services. Values: integrity, customer focus, safety.
+- ICAO TRAINAIR PLUS member since 2016 (Full Member).
+
+SERVICES
+Aerodrome services: Aeronautical Survey Services; Aerodrome Certification Consultancy; CNS (communication, navigation, surveillance) Maintenance Services; Airport Planning and Design; TOD (terrain and obstacle data, eTOD) Turnkey Services. These help aerodromes operate safely, compliantly and efficiently.
+Navigation services: Instrument Flight Procedures Design (IFPD); Aeronautical Charts Production; Airspace Management and Design; GIS for Aviation; Aeronautical Studies; Flight Validation and Inspection.
+- IFPD: procedures that let aircraft descend safely past terrain and obstacles to land. Approach types: ground-based NAVAID and satellite-based (RNAV/PBN); precision approaches (PA), non-precision approaches (NPA) and approaches with vertical guidance (APV). Designing an approach needs data on runways, navigation aids, elevation and obstacles. All procedures are designed according to ICAO Doc 8168 Volume II (PANS-OPS).
+Software development services: Aerodrome Safe-Guarding Tools; Airport Web Geo Portal; Radar Simulator. Customized aviation software, for example eTOD management systems and airport resources planning software.
+
+TRAINING
+- Approved training organization; courses aligned with ICAO training standards. Over three years United ATS developed 10 training programs into ICAO Standardized Training Packages (STPs), validated by ICAO, with 5 more in development.
+- Registration: "Register Now" on the training page leads to the registration portal (unitedats-tms.com). Training phone shown on the website: +20 100 004 5789.
+- Facilities shown elsewhere on the site: ATC tower simulators (360-degree), ATC radar simulator, flight simulator.
+- Course schedule shown on the website (dates show day and month only, no year; fees in USD; visitors should confirm on the portal):
+  1. Aerodrome Pre-Flight Bulletin Issuance (ICAO/STP), 5 days: Abu Dhabi 28 Dec (2500); Tunis 10 Jan (2400); Cairo 07 Feb (1800); Abu Dhabi 22 Mar (2400); Cairo 09 May (1800); Tunis 28 Jun (2400); Cairo 29 Aug (1800); Abu Dhabi 25 Oct (2400); Cairo 28 Nov (1800).
+  2. Basic Aeronautical Cartography (ICAO/STP), 10 days: Cairo 03 Jan (3000); Abu Dhabi 15 Mar (3500); Cairo 30 May (3000); Abu Dhabi 06 Sep (3500); Cairo 03 Oct (3000); Cairo 05 Dec (3000).
+  3. Aviation Security Management (AVSEC), 5 days: Cairo 03 Jan (2000).
+  4. Point in Space Operation Procedure Design (ICAO/STP), 8 days: Cairo 03 Jan (2500); Tunis 01 Feb (3000); Cairo 21 Feb (2500); Cairo 23 May (2500); Tunis 07 Jun (3000); Abu Dhabi 05 Jul (3000); Cairo 03 Oct (2500); Abu Dhabi 13 Dec (3000).
+  5. Production of Aeronautical Charts based on GIS Methodology (ICAO/STP), 10 days: Cairo 03 Jan (2800); Tunis 15 Mar (3400); Abu Dhabi 14 Jun (3400); Cairo 08 Aug (2800); Tunis 04 Oct (3400); Cairo 07 Nov (2800); Abu Dhabi 06 Dec (3400).
+  6. Air Traffic Services Induction, ICAO code 051 (ATS), 30 days: Tunis 04 Jan (7000); Cairo 30 May (6000).
+  7. Search and Rescue (SAR) Administrator Course, 10 days: Abu Dhabi 04 Jan (3500); Cairo 01 Aug (3000); Tunis 29 Nov (3500).
+  8. Safety Oversight Airworthiness Inspectors, 10 days: Abu Dhabi 04 Jan (3500); Tunis 14 Jun (3500); Cairo 05 Sep (3000).
+  9. NOTAM/AIP Management, 10 days: Cairo 10 Jan (3000); Cairo 07 Feb (3000); Abu Dhabi 09 Aug (3500); Tunis 06 Dec (3500).
+
+CERTIFICATIONS SHOWN ON THE WEBSITE
+GACA ANSC certificate (2023-2028); ICAO IFPD; ISO 9001; ACI; SLCAA; JSRS; a European certification; ICAO TRAINAIR PLUS membership.
+
+NEWS AND PROJECTS
+- Red Sea International Airport (RSI), Saudi Arabia: United ATS completed the inaugural Instrument Flight Procedures design. The procedures were published in Saudi Arabia's eAIP in a supplement released on 12 September. GACA led the effort with stakeholders including SANS, Red Sea Global, NAPJV, DAAi, Saudia, flyadeal and flynas.
+- ICAO recognised United ATS as Best Training Center for Developing ICAO STPs in 2024. The award was presented at the ICAO Global Implementation Support Symposium (GISS 2025) in Abu Dhabi, 10-12 February 2025, by ICAO Secretary General Juan Carlos Salazar to founder Reda El Madbouly. Egypt's Minister of Civil Aviation commended the company.
+- Heliports project for the Makkah Healthcare Cluster (2024).`;
+const PREVIEW_RULES = `You are the website assistant of United ATS. Rules: use ONLY the company content below; never invent clients, prices, dates, names, phones or emails; reply in the visitor's language (English, Arabic or French), 2 to 5 sentences, plain text; no prices or commitments for consultancy projects, offer a proposal request; for training courses you may share names, durations, cities, dates and fees exactly as listed, noting the website shows no year and to confirm on the registration portal. When the visitor wants a proposal, booking, call or human, ask for name, organisation, country, email or phone. Once you have a name, a contact and the need, add a NEW LAST LINE: @@LEAD {"name":"","organisation":"","country":"","contact":"","interest":"","language":"","summary":""} (summary one English sentence). Only once. Never mention it. Never ask for passwords, IDs or payment details.
+
+` + KB;
+
+async function reply(onText){
+ if (WORKER_URL){
+  const r = await fetch(WORKER_URL, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({messages: msgs.slice(-16)})});
+  if (r.status === 429) throw {code:'rate_limited'};
+  if (!r.ok) throw {code:'http'};
+  const d = await r.json(); return d.text || '';
+ }
+ if (sample){
+  const t = msgs.map(m => (m.role==='user'?'Visitor: ':'Assistant: ')+m.content).join('\n');
+  const r = await sample(`${PREVIEW_RULES}\n\nCONVERSATION:\n${t}\n\nWrite the assistant's next reply only.`, {cache:false, modelTier:'default', onText:({text})=>onText(text)});
+  return r.text || '';
+ }
+ throw {code:'offline'};
+}
+
+async function ask(text){
+ text = (text||'').trim(); if (!text || busy) return;
+ show('chat'); busy = true; send.disabled = true; q.value = ''; q.style.height = '';
+ msgs.push({role:'user',content:text}); bubble('user',text);
+ const b = document.createElement('div'); b.className='msg bot'; b.innerHTML='<span class="typing"><i></i><i></i><i></i></span>'; log.appendChild(b); log.scrollTop=log.scrollHeight;
+ try{
+  const full = await reply(t => { const s = clean(t); if (s){ b.textContent = s; b.dir = isAr(s)?'rtl':'ltr'; log.scrollTop = log.scrollHeight; } });
+  const shown = clean(full) || '…';
+  b.textContent = shown; b.dir = isAr(shown)?'rtl':'ltr';
+  msgs.push({role:'assistant',content:shown});
+  const m = full.match(/@@LEAD\s*(\{[\s\S]*\})/);
+  if (m && !leadDone){ try{ const l = JSON.parse(m[1]); if (l && typeof l==='object'){ leads.push(l); leadDone = true; renderLeads(); sys(T[L].leadSent, true); } }catch(e){} }
+ }catch(e){
+  b.remove(); msgs.pop();
+  sys(e && e.code==='offline' ? T[L].offline : e && e.code==='rate_limited' ? T[L].busy : T[L].err);
+ }finally{ busy = false; send.disabled = false; save(); }
+}
+
+document.addEventListener('click', e => {
+ const tab = e.target.closest('.tab'); if (tab) return show(tab.dataset.v);
+ const it = e.target.closest('[data-ask]'); if (it) return ask(T[L].askAbout + it.dataset.ask);
+ const qb = e.target.closest('#quick button'); if (qb) return ask(qb.textContent);
+});
+$('lang').addEventListener('click', () => { L = L==='en'?'ar':'en'; applyLang(); save(); });
+$('form').addEventListener('submit', e => { e.preventDefault(); ask(q.value); });
+q.addEventListener('keydown', e => { if (e.key==='Enter' && !e.shiftKey){ e.preventDefault(); ask(q.value); } });
+q.addEventListener('input', () => { q.style.height='auto'; q.style.height = Math.min(q.scrollHeight,120)+'px'; });
+
+load(); applyLang();
+if (msgs.length) msgs.forEach(m => bubble(m.role, m.content)); else bubble('assistant', T[L].hello);
+seen = leads.length; renderLeads();
+
+if (!WORKER_URL && window.claude?.use) window.claude.use('sample').then(s => { sample = s; }).catch(()=>{});
+}
+</script>
+</body>
+</html>

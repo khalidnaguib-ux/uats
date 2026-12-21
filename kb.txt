@@ -1,0 +1,39 @@
+COMPANY CONTENT (from unitedats.com, as of 20 December 2026)
+
+ABOUT
+- United ATS (United Aviation Technology Services) is an Egyptian private company providing aviation technology services in the Middle East and Africa. It describes itself as the first Egyptian private company to provide aviation technology services in the Middle East and Africa.
+- History: it began as United Space in 1999, aiming to improve air navigation services in Egypt and North Africa.
+- The home page says over 20 years of experience and over 300 successful projects; the about page says it works in more than twenty countries.
+- Founder and General Manager: Reda El Madbouly. Head of the Course Development Unit: Dr. Abdelkarim Elhabashy.
+- Headquarters: Second District, Commercial Center, Building 16, Obour City, Egypt.
+- Mission: play an active part in aviation safety by providing competent, professional services that meet international standards. Vision: become a recognized global leader in aviation technology services. Values: integrity, customer focus, safety.
+- ICAO TRAINAIR PLUS member since 2016 (Full Member).
+
+SERVICES
+Aerodrome services: Aeronautical Survey Services; Aerodrome Certification Consultancy; CNS (communication, navigation, surveillance) Maintenance Services; Airport Planning and Design; TOD (terrain and obstacle data, eTOD) Turnkey Services. These help aerodromes operate safely, compliantly and efficiently.
+Navigation services: Instrument Flight Procedures Design (IFPD); Aeronautical Charts Production; Airspace Management and Design; GIS for Aviation; Aeronautical Studies; Flight Validation and Inspection.
+- IFPD: procedures that let aircraft descend safely past terrain and obstacles to land. Approach types: ground-based NAVAID and satellite-based (RNAV/PBN); precision approaches (PA), non-precision approaches (NPA) and approaches with vertical guidance (APV). Designing an approach needs data on runways, navigation aids, elevation and obstacles. All procedures are designed according to ICAO Doc 8168 Volume II (PANS-OPS).
+Software development services: Aerodrome Safe-Guarding Tools; Airport Web Geo Portal; Radar Simulator. Customized aviation software, for example eTOD management systems and airport resources planning software.
+
+TRAINING
+- Approved training organization; courses aligned with ICAO training standards. Over three years United ATS developed 10 training programs into ICAO Standardized Training Packages (STPs), validated by ICAO, with 5 more in development.
+- Registration: "Register Now" on the training page leads to the registration portal (unitedats-tms.com). Training phone shown on the website: +20 100 004 5789.
+- Facilities shown elsewhere on the site: ATC tower simulators (360-degree), ATC radar simulator, flight simulator.
+- Course schedule shown on the website (dates show day and month only, no year; fees in USD; visitors should confirm on the portal):
+  1. Aerodrome Pre-Flight Bulletin Issuance (ICAO/STP), 5 days: Abu Dhabi 28 Dec (2500); Tunis 10 Jan (2400); Cairo 07 Feb (1800); Abu Dhabi 22 Mar (2400); Cairo 09 May (1800); Tunis 28 Jun (2400); Cairo 29 Aug (1800); Abu Dhabi 25 Oct (2400); Cairo 28 Nov (1800).
+  2. Basic Aeronautical Cartography (ICAO/STP), 10 days: Cairo 03 Jan (3000); Abu Dhabi 15 Mar (3500); Cairo 30 May (3000); Abu Dhabi 06 Sep (3500); Cairo 03 Oct (3000); Cairo 05 Dec (3000).
+  3. Aviation Security Management (AVSEC), 5 days: Cairo 03 Jan (2000).
+  4. Point in Space Operation Procedure Design (ICAO/STP), 8 days: Cairo 03 Jan (2500); Tunis 01 Feb (3000); Cairo 21 Feb (2500); Cairo 23 May (2500); Tunis 07 Jun (3000); Abu Dhabi 05 Jul (3000); Cairo 03 Oct (2500); Abu Dhabi 13 Dec (3000).
+  5. Production of Aeronautical Charts based on GIS Methodology (ICAO/STP), 10 days: Cairo 03 Jan (2800); Tunis 15 Mar (3400); Abu Dhabi 14 Jun (3400); Cairo 08 Aug (2800); Tunis 04 Oct (3400); Cairo 07 Nov (2800); Abu Dhabi 06 Dec (3400).
+  6. Air Traffic Services Induction, ICAO code 051 (ATS), 30 days: Tunis 04 Jan (7000); Cairo 30 May (6000).
+  7. Search and Rescue (SAR) Administrator Course, 10 days: Abu Dhabi 04 Jan (3500); Cairo 01 Aug (3000); Tunis 29 Nov (3500).
+  8. Safety Oversight Airworthiness Inspectors, 10 days: Abu Dhabi 04 Jan (3500); Tunis 14 Jun (3500); Cairo 05 Sep (3000).
+  9. NOTAM/AIP Management, 10 days: Cairo 10 Jan (3000); Cairo 07 Feb (3000); Abu Dhabi 09 Aug (3500); Tunis 06 Dec (3500).
+
+CERTIFICATIONS SHOWN ON THE WEBSITE
+GACA ANSC certificate (2023-2028); ICAO IFPD; ISO 9001; ACI; SLCAA; JSRS; a European certification; ICAO TRAINAIR PLUS membership.
+
+NEWS AND PROJECTS
+- Red Sea International Airport (RSI), Saudi Arabia: United ATS completed the inaugural Instrument Flight Procedures design. The procedures were published in Saudi Arabia's eAIP in a supplement released on 12 September. GACA led the effort with stakeholders including SANS, Red Sea Global, NAPJV, DAAi, Saudia, flyadeal and flynas.
+- ICAO recognised United ATS as Best Training Center for Developing ICAO STPs in 2024. The award was presented at the ICAO Global Implementation Support Symposium (GISS 2025) in Abu Dhabi, 10-12 February 2025, by ICAO Secretary General Juan Carlos Salazar to founder Reda El Madbouly. Egypt's Minister of Civil Aviation commended the company.
+- Heliports project for the Makkah Healthcare Cluster (2024).
