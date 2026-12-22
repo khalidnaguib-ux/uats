@@ -150,7 +150,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 </style>
 <section class="view" id="v-leads" aria-label="Leads">
 <h2 class="h2" data-t="leadTitle">Leads for sales</h2>
-<p class="sub" data-t="leadSub">What the sales team receives when a visitor asks for a proposal or booking. Demo only: leads stay on this device.</p>
+<p class="sub" data-t="leadSub">What the sales team receives when a visitor asks for a proposal or booking. Each lead also goes to the team's CRM for follow-up.</p>
 <div id="leads"></div>
 </section>
 </div>
@@ -184,24 +184,24 @@ const T = {
  en:{brand:"United ATS",status:"Assistant online",statusOff:"Assistant offline",banner:"Concept demo by Khalid Naguib · not the official United ATS app",ask:"Your message",ph:"Ask about services, courses, certificates…",
   servTitle:"Services",servSub:"Tap any service to ask the assistant about it.",sYears:"years",sProj:"projects",sCourses:"courses",certs:"Certifications shown on the website",
   trTitle:"Training",trSub:"ICAO TRAINAIR PLUS member · courses aligned with ICAO standards",trNote:"Tap a course to ask the assistant for dates and fees. Registration is on the company portal.",
-  leadTitle:"Leads for sales",leadSub:"What the sales team receives when a visitor asks for a proposal or booking. Demo only: leads stay on this device.",
+  leadTitle:"Leads for sales",leadSub:"What the sales team receives when a visitor asks for a proposal or booking. Each lead also goes to the team's CRM for follow-up.",
   tChat:"Assistant",tServ:"Services",tTrain:"Training",tLeads:"Leads",
   hello:"Welcome to United ATS. I can help with our aviation services, training courses and certificates. How can I help?",
   noLeads:"No leads yet. In the chat, ask for a proposal or a course booking and share a name, organisation and email.",
   leadSent:"Lead sent to the sales team (demo)",offline:"The live assistant isn’t connected yet. Once it is, I’ll answer here from the company’s content.",
   busy:"The AI service is very busy right now. Please try again in a minute.",err:"Something went wrong. Please try again.",
-  groups:["Aerodrome","Navigation","Software"],askAbout:"Tell me about ",newLead:"New lead",gateTitle:"Before I answer, may I have your details? Our team will follow up with you.",gName:"Full name",gEmail:"Email",gCountry:"Country",gGo:"Continue",gNote:"Demo only: details stay on this device.",gBad:"Please enter your name, a valid email and your country.",gInterest:"Website enquiry",
+  groups:["Aerodrome","Navigation","Software"],askAbout:"Tell me about ",newLead:"New lead",gateTitle:"Before I answer, may I have your details? Our team will follow up with you.",gName:"Full name",gEmail:"Email",gCountry:"Country",gGo:"Continue",gNote:"Saved so our team can follow up with you.",gBad:"Please enter your name, a valid email and your country.",gInterest:"Website enquiry",
   f:{name:"Name",organisation:"Organisation",country:"Country",contact:"Contact",language:"Language",summary:"Summary"}},
  ar:{brand:"يونايتد إيه تي إس",status:"المساعد متصل",statusOff:"المساعد غير متصل",banner:"عرض تجريبي من إعداد خالد نجيب · ليس التطبيق الرسمي للشركة",ask:"رسالتك",ph:"اسأل عن الخدمات أو الدورات أو الشهادات…",
   servTitle:"الخدمات",servSub:"اضغط على أي خدمة لتسأل المساعد عنها.",sYears:"عامًا",sProj:"مشروع",sCourses:"دورة",certs:"الشهادات المعروضة على الموقع",
   trTitle:"التدريب",trSub:"عضو برنامج TRAINAIR PLUS التابع للإيكاو · دورات وفق معايير الإيكاو",trNote:"اضغط على دورة لتسأل المساعد عن المواعيد والرسوم. التسجيل عبر بوابة الشركة.",
-  leadTitle:"العملاء المحتملون",leadSub:"ما يصل لفريق المبيعات عندما يطلب الزائر عرضًا أو حجزًا. للعرض فقط: البيانات تبقى على هذا الجهاز.",
+  leadTitle:"العملاء المحتملون",leadSub:"ما يصل لفريق المبيعات عندما يطلب الزائر عرضًا أو حجزًا. كل عميل يصل أيضًا إلى نظام متابعة العملاء لدى الفريق.",
   tChat:"المساعد",tServ:"الخدمات",tTrain:"التدريب",tLeads:"العملاء",
   hello:"أهلًا بك في يونايتد إيه تي إس. يمكنني مساعدتك في خدمات الطيران والدورات التدريبية والشهادات. كيف أساعدك؟",
   noLeads:"لا يوجد عملاء بعد. اطلب في المحادثة عرض سعر أو حجز دورة واذكر الاسم والجهة والبريد.",
   leadSent:"تم إرسال بيانات العميل لفريق المبيعات (تجريبي)",offline:"المساعد الحي غير متصل بعد. عند تشغيله سأجيب هنا من محتوى الشركة.",
   busy:"المساعد مشغول، حاول مرة أخرى بعد دقيقة.",err:"حدث خطأ، حاول مرة أخرى.",
-  groups:["المطارات","الملاحة الجوية","البرمجيات"],askAbout:"حدثني عن ",newLead:"عميل جديد",gateTitle:"قبل أن أجيب، هل يمكنك مشاركة بياناتك؟ سيتواصل معك فريقنا.",gName:"الاسم بالكامل",gEmail:"البريد الإلكتروني",gCountry:"الدولة",gGo:"متابعة",gNote:"للعرض فقط: البيانات تبقى على هذا الجهاز.",gBad:"من فضلك اكتب الاسم وبريدًا إلكترونيًا صحيحًا والدولة.",gInterest:"استفسار من الموقع",
+  groups:["المطارات","الملاحة الجوية","البرمجيات"],askAbout:"حدثني عن ",newLead:"عميل جديد",gateTitle:"قبل أن أجيب، هل يمكنك مشاركة بياناتك؟ سيتواصل معك فريقنا.",gName:"الاسم بالكامل",gEmail:"البريد الإلكتروني",gCountry:"الدولة",gGo:"متابعة",gNote:"تُحفظ بياناتك ليتواصل معك فريقنا.",gBad:"من فضلك اكتب الاسم وبريدًا إلكترونيًا صحيحًا والدولة.",gInterest:"استفسار من الموقع",
   f:{name:"الاسم",organisation:"الجهة",country:"الدولة",contact:"التواصل",language:"اللغة",summary:"الملخص"}}
 };
 const SERV = [
@@ -218,7 +218,7 @@ const QUICK = {
 const $ = id => document.getElementById(id);
 const isAr = s => /[\u0600-\u06FF]/.test(s);
 const log = $('log'), q = $('q'), send = $('send');
-let online = !!WORKER_URL, L = 'en', msgs = [], leads = [], busy = false, leadDone = false, seen = 0, visitor = null, vIdx = -1;
+let pendingPost = false, online = !!WORKER_URL, L = 'en', msgs = [], leads = [], busy = false, leadDone = false, seen = 0, visitor = null, vIdx = -1;
 
 function load(){ try{ const d = JSON.parse(localStorage.getItem('uts-demo')||'{}'); msgs = d.msgs||[]; leads = d.leads||[]; leadDone = !!d.leadDone; visitor = d.visitor||null; vIdx = (typeof d.vIdx==='number')?d.vIdx:-1; L = d.L||'en'; }catch(e){} }
 function save(){ try{ localStorage.setItem('uts-demo', JSON.stringify({msgs:msgs.slice(-30),leads,leadDone,visitor,vIdx,L})); }catch(e){} }
@@ -287,6 +287,7 @@ async function callWorker(){
   const d = await r.json(); return d.text || '';
  }
 }
+function postLead(l){ if(!WORKER_URL||!l) return; try{ fetch(WORKER_URL.replace(/\/$/,"")+"/lead",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lead:l,messages:msgs.slice(-20)}),keepalive:true}).catch(()=>{}); }catch(e){} }
 function withVisitor(arr){
  if (!visitor || !arr.length) return arr;
  const out = arr.map(m=>({...m})), last = out[out.length-1];
@@ -305,7 +306,7 @@ function gate(text){
   if (!n || !co || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){ ml.textContent = t.gBad; ml.classList.add('bad'); return; }
   visitor = {name:n, email:em, country:co};
   leads.push({interest:t.gInterest, name:n, country:co, contact:em, language: L==='ar'?'Arabic':'English', summary:text}); vIdx = leads.length-1;
-  c.remove(); renderLeads(); sys(t.leadSent, true); save();
+  c.remove(); renderLeads(); sys(t.leadSent, true); save(); pendingPost = true;
   ask(text, true);
  });
  log.appendChild(c); log.scrollTop = log.scrollHeight; setTimeout(()=>c.n.focus(), 50);
@@ -325,8 +326,9 @@ async function ask(text, passed){
   const shown = clean(full) || '…';
   b.textContent = shown; b.dir = isAr(shown)?'rtl':'ltr';
   msgs.push({role:'assistant',content:shown});
+  if (pendingPost && vIdx>=0){ pendingPost=false; postLead(leads[vIdx]); }
   const m = full.match(/@@LEAD\s*(\{[\s\S]*\})/);
-  if (m && !leadDone){ try{ const l = JSON.parse(m[1]); if (l && typeof l==='object'){ if (vIdx>=0 && leads[vIdx]){ for (const k in l){ if (l[k] && !['name','contact','country'].includes(k)) leads[vIdx][k]=l[k]; } seen = Math.min(seen, vIdx); } else leads.push(l); leadDone = true; renderLeads(); sys(T[L].leadSent, true); } }catch(e){} }
+  if (m && !leadDone){ try{ const l = JSON.parse(m[1]); if (l && typeof l==='object'){ if (vIdx>=0 && leads[vIdx]){ for (const k in l){ if (l[k] && !['name','contact','country'].includes(k)) leads[vIdx][k]=l[k]; } seen = Math.min(seen, vIdx); } else leads.push(l); leadDone = true; renderLeads(); sys(T[L].leadSent, true); postLead(vIdx>=0&&leads[vIdx]?leads[vIdx]:leads[leads.length-1]); } }catch(e){} }
  }catch(e){
   b.remove(); msgs.pop(); if (e && (e.code==='offline' || e.code==='http' || e instanceof TypeError)) setStatus(false);
   sys(e && e.code==='offline' ? T[L].offline : (e && e.code==='rate_limited' ? T[L].busy : T[L].err) + (e && e.detail ? ' — ' + String(e.detail).slice(0,220) : ''));

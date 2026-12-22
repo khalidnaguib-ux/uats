@@ -6,5 +6,8 @@
   "compatibility_date": "2026-12-01",
   "vars": {
     "ALLOWED_ORIGIN": "https://khalidnaguib-ux.github.io"
-  }
+  },
+  // Leads from the demo are kept here for the owner's private CRM.
+  "durable_objects": { "bindings": [{ "name": "LEADS", "class_name": "LeadStore" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LeadStore"] }]
 }

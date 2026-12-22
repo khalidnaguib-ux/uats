@@ -1,3 +1,5 @@
+import { DurableObject } from "cloudflare:workers";
+
 // UTS assistant – Cloudflare Worker
 // Keeps the Gemini API key secret and answers chat messages from the demo page.
 //
@@ -109,6 +111,70 @@ async function withLead(text, contents, base, headers, model) {
   return text;
 }
 
+// ---------- Leads store (CRM) ----------
+const OWNER = "gangahoria@gmail.com";
+const FB_PROJECT = "lmd-gemini";
+export class LeadStore extends DurableObject {
+  async get(k) { return (await this.ctx.storage.get(k)) ?? null; }
+  async put(k, v) { await this.ctx.storage.put(k, v); }
+}
+const leadStore = env => env.LEADS.get(env.LEADS.idFromName("main"));
+const KB = () => SYSTEM.slice(SYSTEM.indexOf("COMPANY CONTENT"));
+
+async function gemJSON(env, prompt, schema) {
+  const base = "https://generativelanguage.googleapis.com/v1beta";
+  const headers = { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY };
+  const body = { contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.3, responseMimeType: "application/json", responseSchema: schema } };
+  for (const model of await pickModels(base, headers)) {
+    for (let a = 0; a < 2; a++) {
+      const r = await fetch(`${base}/models/${model}:generateContent`, { method: "POST", headers, body: JSON.stringify(body) });
+      if (r.ok) { const d = await r.json(); return JSON.parse((d?.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("")); }
+      if (r.status === 503 || r.status === 500) { await new Promise(res => setTimeout(res, 1200)); continue; }
+      break;
+    }
+  }
+  throw new Error("AI busy, try again in a minute");
+}
+
+// Verify a Firebase sign-in token from the owner's private app (no shared secret needed).
+const b64u = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(s.length / 4) * 4, "=")), c => c.charCodeAt(0));
+let JWKS = null, JWKS_AT = 0;
+async function ownerOk(request) {
+  try {
+    const tok = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    const [h, p, sig] = tok.split("."); if (!sig) return false;
+    const head = JSON.parse(new TextDecoder().decode(b64u(h))), pay = JSON.parse(new TextDecoder().decode(b64u(p)));
+    const now = Date.now() / 1000;
+    if (pay.aud !== FB_PROJECT || pay.iss !== "https://securetoken.google.com/" + FB_PROJECT || pay.exp < now || String(pay.email || "").toLowerCase() !== OWNER || !pay.email_verified) return false;
+    if (!JWKS || Date.now() - JWKS_AT > 3600e3) { JWKS = (await (await fetch("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com")).json()).keys; JWKS_AT = Date.now(); }
+    const jwk = JWKS.find(k => k.kid === head.kid); if (!jwk) return false;
+    const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+    return await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64u(sig), new TextEncoder().encode(h + "." + p));
+  } catch (e) { return false; }
+}
+
+async function saveLead(env, lead, messages) {
+  const contact = String(lead.contact || lead.email || "").trim();
+  if (!lead || !contact) return { ok: false, error: "no contact" };
+  const id = contact.toLowerCase().replace(/\s+/g, "");
+  const msgs = (Array.isArray(messages) ? messages : []).slice(-20).map(m => ({ role: m.role === "user" ? "visitor" : "assistant", text: String(m.content || "").slice(0, 600) }));
+  let extra = { interests: [], summary: "" };
+  if (msgs.length) {
+    try {
+      extra = await gemJSON(env, "From this website chat with a visitor of United ATS, list the company services or training courses the visitor showed interest in (use the names from the company content), and write one English sentence summarising what they want.\n\n" + KB() + "\n\nCHAT:\n" + msgs.map(m => m.role + ": " + m.text).join("\n"),
+        { type: "OBJECT", properties: { interests: { type: "ARRAY", items: { type: "STRING" } }, summary: { type: "STRING" } }, required: ["interests", "summary"] });
+    } catch (e) {}
+  }
+  const store = leadStore(env), all = (await store.get("leads")) || {};
+  const old = all[id] || {};
+  all[id] = { ...old, ...Object.fromEntries(Object.entries(lead).filter(([, v]) => v)), id, contact,
+    first: old.first || new Date().toISOString(), last: new Date().toISOString(),
+    interests: [...new Set([...(old.interests || []), ...(extra.interests || [])])].slice(0, 12),
+    summary: extra.summary || lead.summary || old.summary || "", chat: [...(old.chat || []), ...msgs].slice(-40), visits: (old.visits || 0) + 1 };
+  await store.put("leads", all);
+  return { ok: true, id };
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -117,7 +183,7 @@ export default {
     const cors = {
       "Access-Control-Allow-Origin": ok ? origin : "null",
       "Access-Control-Allow-Methods": "POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
       "Vary": "Origin",
     };
     const json = (body, status = 200) =>
@@ -130,6 +196,26 @@ export default {
 
     let body;
     try { body = await request.json(); } catch { return json({ error: "bad json" }, 400); }
+
+    const path = new URL(request.url).pathname;
+    if (path === "/lead") return json(await saveLead(env, body.lead || {}, body.messages));
+    if (path.startsWith("/admin/")) {
+      if (!(await ownerOk(request))) return json({ error: "not allowed" }, 401);
+      if (path === "/admin/leads") return json({ leads: Object.values((await leadStore(env).get("leads")) || {}) });
+      if (path === "/admin/email") {
+        const L = body.lead || {};
+        try {
+          const r = await gemJSON(env, `Write a short, warm, professional follow-up email from the United ATS team to this contact. Use ONLY the company content below; never invent prices, dates or projects. Mention 1 to 3 services or upcoming course dates that match the contact's interests, and end with one clear next step (a call or a proposal). Write it in ${/arab/i.test(L.language || "") ? "Arabic" : "English"}. Plain text, no markdown, 80 to 150 words. Sign as "The United ATS team".
+
+CONTACT: ${JSON.stringify({ name: L.name, organisation: L.organisation, country: L.country, interests: L.interests, summary: L.summary, stage: L.stage, notes: L.notes })}
+
+${KB()}`,
+            { type: "OBJECT", properties: { subject: { type: "STRING" }, body: { type: "STRING" } }, required: ["subject", "body"] });
+          return json(r);
+        } catch (e) { return json({ error: String(e.message || e) }, 502); }
+      }
+      return json({ error: "unknown" }, 404);
+    }
     const list = Array.isArray(body?.messages) ? body.messages.slice(-16) : [];
     const contents = list
       .filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
