@@ -40,6 +40,9 @@ ol{margin:0 0 6px;padding-inline-start:22px}
 li{margin:0 0 8px}
 html[lang=ar] ol{list-style-type:arabic-indic}
 li .n{display:block;font-weight:600;color:var(--navy)}
+li .n a{color:inherit;text-decoration:none;border-bottom:1px solid #c9d3e3}
+.bd{display:inline-block;min-width:34px;text-align:center;font-size:11px;font-weight:700;letter-spacing:.3px;color:#fff;border-radius:6px;padding:2px 5px;margin:0 8px 0 0;vertical-align:1px;direction:ltr}
+[dir=rtl] .bd{margin:0 0 0 8px}
 li .d{color:var(--mu);font-size:14.5px}
 .soon{display:inline-block;font-size:12px;background:#e8eefc;color:#1e3a8a;border-radius:999px;padding:1px 8px;margin-inline-start:6px;vertical-align:1px}
 .ask{background:#fff7e6;border:1px solid #f3d9a4;border-radius:14px;padding:12px 14px;margin:6px 0 14px;font-weight:500}
@@ -86,22 +89,22 @@ html[lang=en] [data-lang=en],html[lang=ar] [data-lang=ar]{display:revert}
 
  <h2>A. Sources the Radar searches <span class="tag free">Free</span></h2>
  <ol>
-  <li><span class="n">World Bank procurement notices</span></li>
-  <li><span class="n">EU Tenders Electronic Daily (TED)</span><span class="d">All European public tenders</span></li>
-  <li><span class="n">UN Global Marketplace (UNGM)<span class="soon">checked by hand</span></span><span class="d">Public notices, including ICAO and other UN agencies</span></li>
-  <li><span class="n">UNDP procurement notices</span></li>
+  <li><span class="n"><span class="bd" style="background:#1f4e79">WB</span><a href="https://projects.worldbank.org/en/projects-operations/procurement" target="_blank" rel="noopener">World Bank procurement notices</a></span></li>
+  <li><span class="n"><span class="bd" style="background:#2d5fa8">TED</span><a href="https://ted.europa.eu/" target="_blank" rel="noopener">EU Tenders Electronic Daily (TED)</a></span><span class="d">All European public tenders</span></li>
+  <li><span class="n"><span class="bd" style="background:#2a7f9e">UNGM</span><a href="https://www.ungm.org/Public/Notice" target="_blank" rel="noopener">UN Global Marketplace (UNGM)</a><span class="soon">checked by hand</span></span><span class="d">Public notices, including ICAO and other UN agencies</span></li>
+  <li><span class="n"><span class="bd" style="background:#3a6ea5">UNDP</span><a href="https://procurement-notices.undp.org/" target="_blank" rel="noopener">UNDP procurement notices</a></span></li>
  </ol>
 
  <h2>B. Sources that need a subscription or login <span class="tag paid">Paid / login</span></h2>
  <p class="ask">Could you kindly let me know, for each one, whether United ATS is already subscribed or registered?</p>
  <ol>
-  <li><span class="n">Etimad</span><span class="d">Saudi government tenders · paid annual supplier subscription</span><div class="pick" data-q="1"><button type="button" class="y">Yes</button><button type="button" class="n">No</button></div></li>
-  <li><span class="n">UNGM Pro</span><span class="d">Tender alerts and restricted UN notices · paid</span><div class="pick" data-q="2"><button type="button" class="y">Yes</button><button type="button" class="n">No</button></div></li>
-  <li><span class="n">DevelopmentAid</span><span class="d">Full tender details and documents · paid membership</span><div class="pick" data-q="3"><button type="button" class="y">Yes</button><button type="button" class="n">No</button></div></li>
-  <li><span class="n">GlobalTenders / TendersOnTime / BidDetail</span><span class="d">Tender aggregators · paid</span><div class="pick" data-q="4"><button type="button" class="y">Yes</button><button type="button" class="n">No</button></div></li>
-  <li><span class="n">Dubai eSupply and other Gulf government portals</span><span class="d">Supplier registration</span><div class="pick" data-q="5"><button type="button" class="y">Yes</button><button type="button" class="n">No</button></div></li>
-  <li><span class="n">ASECNA procurement</span><span class="d">Own website · supplier registration</span><div class="pick" data-q="6"><button type="button" class="y">Yes</button><button type="button" class="n">No</button></div></li>
-  <li><span class="n">Ethiopian Airlines Group procurement</span><span class="d">Own website · supplier registration</span><div class="pick" data-q="7"><button type="button" class="y">Yes</button><button type="button" class="n">No</button></div></li>
+  <li><span class="n"><span class="bd" style="background:#2e7d5b">ET</span><a href="https://tenders.etimad.sa/" target="_blank" rel="noopener">Etimad</a></span><span class="d">Saudi government tenders · paid annual supplier subscription</span><div class="pick" data-q="1"><button type="button" class="y">Yes</button><button type="button" class="n">No</button></div></li>
+  <li><span class="n"><span class="bd" style="background:#2a7f9e">UP</span><a href="https://www.ungm.org/Public/UNGMPro" target="_blank" rel="noopener">UNGM Pro</a></span><span class="d">Tender alerts and restricted UN notices · paid</span><div class="pick" data-q="2"><button type="button" class="y">Yes</button><button type="button" class="n">No</button></div></li>
+  <li><span class="n"><span class="bd" style="background:#6b4fa0">DA</span><a href="https://www.developmentaid.org/tenders/search" target="_blank" rel="noopener">DevelopmentAid</a></span><span class="d">Full tender details and documents · paid membership</span><div class="pick" data-q="3"><button type="button" class="y">Yes</button><button type="button" class="n">No</button></div></li>
+  <li><span class="n"><span class="bd" style="background:#8a5a2b">GT</span><a href="https://www.globaltenders.com/" target="_blank" rel="noopener">GlobalTenders / TendersOnTime / BidDetail</a></span><span class="d">Tender aggregators · paid</span><div class="pick" data-q="4"><button type="button" class="y">Yes</button><button type="button" class="n">No</button></div></li>
+  <li><span class="n"><span class="bd" style="background:#7a3b3b">DXB</span><a href="https://esupply.dubai.gov.ae/" target="_blank" rel="noopener">Dubai eSupply and other Gulf government portals</a></span><span class="d">Supplier registration</span><div class="pick" data-q="5"><button type="button" class="y">Yes</button><button type="button" class="n">No</button></div></li>
+  <li><span class="n"><span class="bd" style="background:#3b6b7a">AS</span><a href="https://www.asecna.aero/" target="_blank" rel="noopener">ASECNA procurement</a></span><span class="d">Own website · supplier registration</span><div class="pick" data-q="6"><button type="button" class="y">Yes</button><button type="button" class="n">No</button></div></li>
+  <li><span class="n"><span class="bd" style="background:#4f6b2e">EAL</span><a href="https://corporate.ethiopianairlines.com/" target="_blank" rel="noopener">Ethiopian Airlines Group procurement</a></span><span class="d">Own website · supplier registration</span><div class="pick" data-q="7"><button type="button" class="y">Yes</button><button type="button" class="n">No</button></div></li>
  </ol>
 
  <div class="send"><b style="color:var(--navy)">Send your answers</b><p class="msg" style="margin:4px 0 8px">Tap Yes or No above, add any other portal or note, then send. It reaches me directly.</p><textarea placeholder="Other portals, accounts or notes (optional)"></textarea><button type="button" class="go">Send my answers</button><p class="msg out"></p></div>
@@ -123,22 +126,22 @@ html[lang=en] [data-lang=en],html[lang=ar] [data-lang=ar]{display:revert}
 
  <h2>أولًا: مصادر يبحث فيها الرادار <span class="tag free">مجانية</span></h2>
  <ol>
-  <li><span class="n">إعلانات مشتريات البنك الدولي</span></li>
-  <li><span class="n">بوابة المناقصات الأوروبية (TED)</span><span class="d">جميع المناقصات العامة الأوروبية</span></li>
-  <li><span class="n">السوق العالمي للأمم المتحدة (UNGM)<span class="soon">تتم متابعته يدويًا</span></span><span class="d">الإعلانات العامة، ويشمل الإيكاو وباقي وكالات الأمم المتحدة</span></li>
-  <li><span class="n">إعلانات مشتريات برنامج الأمم المتحدة الإنمائي (UNDP)</span></li>
+  <li><span class="n"><span class="bd" style="background:#1f4e79">WB</span><a href="https://projects.worldbank.org/en/projects-operations/procurement" target="_blank" rel="noopener">إعلانات مشتريات البنك الدولي</a></span></li>
+  <li><span class="n"><span class="bd" style="background:#2d5fa8">TED</span><a href="https://ted.europa.eu/" target="_blank" rel="noopener">بوابة المناقصات الأوروبية (TED)</a></span><span class="d">جميع المناقصات العامة الأوروبية</span></li>
+  <li><span class="n"><span class="bd" style="background:#2a7f9e">UNGM</span><a href="https://www.ungm.org/Public/Notice" target="_blank" rel="noopener">السوق العالمي للأمم المتحدة (UNGM)</a><span class="soon">تتم متابعته يدويًا</span></span><span class="d">الإعلانات العامة، ويشمل الإيكاو وباقي وكالات الأمم المتحدة</span></li>
+  <li><span class="n"><span class="bd" style="background:#3a6ea5">UNDP</span><a href="https://procurement-notices.undp.org/" target="_blank" rel="noopener">إعلانات مشتريات برنامج الأمم المتحدة الإنمائي (UNDP)</a></span></li>
  </ol>
 
  <h2>ثانيًا: مصادر تحتاج اشتراكًا أو تسجيل دخول <span class="tag paid">مدفوعة / تسجيل</span></h2>
  <p class="ask">أرجو التكرم بالإفادة لكل مصدر: هل الشركة مشتركة أو مسجلة به بالفعل؟</p>
  <ol>
-  <li><span class="n">منصة اعتماد</span><span class="d">المناقصات الحكومية السعودية · اشتراك سنوي مدفوع للموردين</span><div class="pick" data-q="1"><button type="button" class="y">نعم</button><button type="button" class="n">لا</button></div></li>
-  <li><span class="n">UNGM Pro</span><span class="d">تنبيهات المناقصات وإعلانات الأمم المتحدة المقيدة · مدفوع</span><div class="pick" data-q="2"><button type="button" class="y">نعم</button><button type="button" class="n">لا</button></div></li>
-  <li><span class="n">DevelopmentAid</span><span class="d">التفاصيل والمستندات الكاملة للمناقصات · عضوية مدفوعة</span><div class="pick" data-q="3"><button type="button" class="y">نعم</button><button type="button" class="n">لا</button></div></li>
-  <li><span class="n">GlobalTenders / TendersOnTime / BidDetail</span><span class="d">مواقع تجميع المناقصات · مدفوعة</span><div class="pick" data-q="4"><button type="button" class="y">نعم</button><button type="button" class="n">لا</button></div></li>
-  <li><span class="n">بوابة دبي للمشتريات وبوابات الخليج الحكومية الأخرى</span><span class="d">تسجيل كمورد</span><div class="pick" data-q="5"><button type="button" class="y">نعم</button><button type="button" class="n">لا</button></div></li>
-  <li><span class="n">مشتريات الأسيكنا (ASECNA)</span><span class="d">موقعها الخاص · تسجيل كمورد</span><div class="pick" data-q="6"><button type="button" class="y">نعم</button><button type="button" class="n">لا</button></div></li>
-  <li><span class="n">مشتريات مجموعة الخطوط الجوية الإثيوبية</span><span class="d">موقعها الخاص · تسجيل كمورد</span><div class="pick" data-q="7"><button type="button" class="y">نعم</button><button type="button" class="n">لا</button></div></li>
+  <li><span class="n"><span class="bd" style="background:#2e7d5b">ET</span><a href="https://tenders.etimad.sa/" target="_blank" rel="noopener">منصة اعتماد</a></span><span class="d">المناقصات الحكومية السعودية · اشتراك سنوي مدفوع للموردين</span><div class="pick" data-q="1"><button type="button" class="y">نعم</button><button type="button" class="n">لا</button></div></li>
+  <li><span class="n"><span class="bd" style="background:#2a7f9e">UP</span><a href="https://www.ungm.org/Public/UNGMPro" target="_blank" rel="noopener">UNGM Pro</a></span><span class="d">تنبيهات المناقصات وإعلانات الأمم المتحدة المقيدة · مدفوع</span><div class="pick" data-q="2"><button type="button" class="y">نعم</button><button type="button" class="n">لا</button></div></li>
+  <li><span class="n"><span class="bd" style="background:#6b4fa0">DA</span><a href="https://www.developmentaid.org/tenders/search" target="_blank" rel="noopener">DevelopmentAid</a></span><span class="d">التفاصيل والمستندات الكاملة للمناقصات · عضوية مدفوعة</span><div class="pick" data-q="3"><button type="button" class="y">نعم</button><button type="button" class="n">لا</button></div></li>
+  <li><span class="n"><span class="bd" style="background:#8a5a2b">GT</span><a href="https://www.globaltenders.com/" target="_blank" rel="noopener">GlobalTenders / TendersOnTime / BidDetail</a></span><span class="d">مواقع تجميع المناقصات · مدفوعة</span><div class="pick" data-q="4"><button type="button" class="y">نعم</button><button type="button" class="n">لا</button></div></li>
+  <li><span class="n"><span class="bd" style="background:#7a3b3b">DXB</span><a href="https://esupply.dubai.gov.ae/" target="_blank" rel="noopener">بوابة دبي للمشتريات وبوابات الخليج الحكومية الأخرى</a></span><span class="d">تسجيل كمورد</span><div class="pick" data-q="5"><button type="button" class="y">نعم</button><button type="button" class="n">لا</button></div></li>
+  <li><span class="n"><span class="bd" style="background:#3b6b7a">AS</span><a href="https://www.asecna.aero/" target="_blank" rel="noopener">مشتريات الأسيكنا (ASECNA)</a></span><span class="d">موقعها الخاص · تسجيل كمورد</span><div class="pick" data-q="6"><button type="button" class="y">نعم</button><button type="button" class="n">لا</button></div></li>
+  <li><span class="n"><span class="bd" style="background:#4f6b2e">EAL</span><a href="https://corporate.ethiopianairlines.com/" target="_blank" rel="noopener">مشتريات مجموعة الخطوط الجوية الإثيوبية</a></span><span class="d">موقعها الخاص · تسجيل كمورد</span><div class="pick" data-q="7"><button type="button" class="y">نعم</button><button type="button" class="n">لا</button></div></li>
  </ol>
 
  <div class="send"><b style="color:var(--navy)">إرسال الإجابات</b><p class="msg" style="margin:4px 0 8px">اختر نعم أو لا لكل مصدر، وأضف أي بوابة أو ملاحظة أخرى، ثم أرسل. تصلني مباشرة.</p><textarea placeholder="بوابات أو حسابات أو ملاحظات أخرى (اختياري)"></textarea><button type="button" class="go">إرسال الإجابات</button><p class="msg out"></p></div>
