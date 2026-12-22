@@ -83,6 +83,12 @@ button{font:inherit;cursor:pointer;color:inherit}
 .quick button{flex:none;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:9px 14px;min-height:40px;font-size:14px;white-space:nowrap}
 .composer{display:flex;gap:8px;align-items:flex-end;padding:10px 12px;border-top:1px solid var(--line);background:var(--app)}
 .composer textarea{flex:1;resize:none;font-family:inherit;font-size:16px;line-height:1.4;padding:11px 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:46px;max-height:120px}
+.gate{align-self:stretch;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px;animation:pop .2s ease-out}
+.gate p{margin:0;font-size:15px}
+.gate input{font-family:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--app);color:var(--ink);width:100%;box-sizing:border-box}
+.gate button{border:0;border-radius:999px;background:var(--acc);color:var(--acc-ink);font-weight:700;font-size:15px;padding:11px;min-height:44px}
+.gate small{color:var(--soft);font-size:12.5px}
+.gate .bad{color:#B3261E}
 .sendb{width:46px;height:46px;border-radius:50%;border:0;background:var(--acc);display:grid;place-items:center;flex:none}
 .sendb:disabled{opacity:.45;cursor:default}
 [dir=rtl] .sendb svg{transform:scaleX(-1)}
@@ -184,7 +190,7 @@ const T = {
   noLeads:"No leads yet. In the chat, ask for a proposal or a course booking and share a name, organisation and email.",
   leadSent:"Lead sent to the sales team (demo)",offline:"The live assistant isn’t connected yet. Once it is, I’ll answer here from the company’s content.",
   busy:"The AI service is very busy right now. Please try again in a minute.",err:"Something went wrong. Please try again.",
-  groups:["Aerodrome","Navigation","Software"],askAbout:"Tell me about ",newLead:"New lead",
+  groups:["Aerodrome","Navigation","Software"],askAbout:"Tell me about ",newLead:"New lead",gateTitle:"Before I answer, may I have your details? Our team will follow up with you.",gName:"Full name",gEmail:"Email",gCountry:"Country",gGo:"Continue",gNote:"Demo only: details stay on this device.",gBad:"Please enter your name, a valid email and your country.",gInterest:"Website enquiry",
   f:{name:"Name",organisation:"Organisation",country:"Country",contact:"Contact",language:"Language",summary:"Summary"}},
  ar:{brand:"يونايتد إيه تي إس",status:"المساعد متصل",statusOff:"المساعد غير متصل",banner:"عرض تجريبي من إعداد خالد نجيب · ليس التطبيق الرسمي للشركة",ask:"رسالتك",ph:"اسأل عن الخدمات أو الدورات أو الشهادات…",
   servTitle:"الخدمات",servSub:"اضغط على أي خدمة لتسأل المساعد عنها.",sYears:"عامًا",sProj:"مشروع",sCourses:"دورة",certs:"الشهادات المعروضة على الموقع",
@@ -195,7 +201,7 @@ const T = {
   noLeads:"لا يوجد عملاء بعد. اطلب في المحادثة عرض سعر أو حجز دورة واذكر الاسم والجهة والبريد.",
   leadSent:"تم إرسال بيانات العميل لفريق المبيعات (تجريبي)",offline:"المساعد الحي غير متصل بعد. عند تشغيله سأجيب هنا من محتوى الشركة.",
   busy:"المساعد مشغول، حاول مرة أخرى بعد دقيقة.",err:"حدث خطأ، حاول مرة أخرى.",
-  groups:["المطارات","الملاحة الجوية","البرمجيات"],askAbout:"حدثني عن ",newLead:"عميل جديد",
+  groups:["المطارات","الملاحة الجوية","البرمجيات"],askAbout:"حدثني عن ",newLead:"عميل جديد",gateTitle:"قبل أن أجيب، هل يمكنك مشاركة بياناتك؟ سيتواصل معك فريقنا.",gName:"الاسم بالكامل",gEmail:"البريد الإلكتروني",gCountry:"الدولة",gGo:"متابعة",gNote:"للعرض فقط: البيانات تبقى على هذا الجهاز.",gBad:"من فضلك اكتب الاسم وبريدًا إلكترونيًا صحيحًا والدولة.",gInterest:"استفسار من الموقع",
   f:{name:"الاسم",organisation:"الجهة",country:"الدولة",contact:"التواصل",language:"اللغة",summary:"الملخص"}}
 };
 const SERV = [
@@ -212,10 +218,10 @@ const QUICK = {
 const $ = id => document.getElementById(id);
 const isAr = s => /[\u0600-\u06FF]/.test(s);
 const log = $('log'), q = $('q'), send = $('send');
-let online = !!WORKER_URL, L = 'en', msgs = [], leads = [], busy = false, leadDone = false, seen = 0;
+let online = !!WORKER_URL, L = 'en', msgs = [], leads = [], busy = false, leadDone = false, seen = 0, visitor = null, vIdx = -1;
 
-function load(){ try{ const d = JSON.parse(localStorage.getItem('uts-demo')||'{}'); msgs = d.msgs||[]; leads = d.leads||[]; leadDone = !!d.leadDone; L = d.L||'en'; }catch(e){} }
-function save(){ try{ localStorage.setItem('uts-demo', JSON.stringify({msgs:msgs.slice(-30),leads,leadDone,L})); }catch(e){} }
+function load(){ try{ const d = JSON.parse(localStorage.getItem('uts-demo')||'{}'); msgs = d.msgs||[]; leads = d.leads||[]; leadDone = !!d.leadDone; visitor = d.visitor||null; vIdx = (typeof d.vIdx==='number')?d.vIdx:-1; L = d.L||'en'; }catch(e){} }
+function save(){ try{ localStorage.setItem('uts-demo', JSON.stringify({msgs:msgs.slice(-30),leads,leadDone,visitor,vIdx,L})); }catch(e){} }
 
 function applyLang(){
  const t = T[L];
@@ -275,16 +281,43 @@ async function reply(onText, retried){
 }
 async function callWorker(){
  {
-  const r = await fetch(WORKER_URL, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({messages: msgs.slice(-16)})});
+  const r = await fetch(WORKER_URL, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({messages: withVisitor(msgs.slice(-16))})});
   if (r.status === 429){ let d={}; try{ d = await r.json(); }catch(x){} throw {code:'rate_limited', detail: d.detail}; }
   if (!r.ok){ let d={}; try{ d = await r.json(); }catch(x){} throw {code:'http', detail: (d.error||'') + (d.detail?(' · '+d.detail):'') + ' ['+r.status+']'}; }
   const d = await r.json(); return d.text || '';
  }
 }
-async function ask(text){
+function withVisitor(arr){
+ if (!visitor || !arr.length) return arr;
+ const out = arr.map(m=>({...m})), last = out[out.length-1];
+ if (last.role==='user') last.content += `\n\n[Visitor details already provided: name ${visitor.name}, email ${visitor.email}, country ${visitor.country}. Do not ask for contact details again; address the visitor by first name when natural.]`;
+ return out;
+}
+function gate(text){
+ const t = T[L], c = document.createElement('form'); c.className='gate'; c.noValidate = true;
+ c.innerHTML = `<p></p><input name="n" autocomplete="name"><input name="e" type="email" autocomplete="email" inputmode="email"><input name="c" autocomplete="country-name"><small class="msgline"></small><button type="submit"></button>`;
+ c.querySelector('p').textContent = t.gateTitle;
+ c.n.placeholder = t.gName; c.e.placeholder = t.gEmail; c.c.placeholder = t.gCountry;
+ c.querySelector('button').textContent = t.gGo; const ml = c.querySelector('.msgline'); ml.textContent = t.gNote;
+ c.addEventListener('submit', ev => {
+  ev.preventDefault();
+  const n = c.n.value.trim(), em = c.e.value.trim(), co = c.c.value.trim();
+  if (!n || !co || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){ ml.textContent = t.gBad; ml.classList.add('bad'); return; }
+  visitor = {name:n, email:em, country:co};
+  leads.push({interest:t.gInterest, name:n, country:co, contact:em, language: L==='ar'?'Arabic':'English', summary:text}); vIdx = leads.length-1;
+  c.remove(); renderLeads(); sys(t.leadSent, true); save();
+  ask(text, true);
+ });
+ log.appendChild(c); log.scrollTop = log.scrollHeight; setTimeout(()=>c.n.focus(), 50);
+}
+async function ask(text, passed){
  text = (text||'').trim(); if (!text || busy) return;
+ if (!passed && !visitor && msgs.some(m=>m.role==='assistant') && msgs.some(m=>m.role==='user')){
+  if (log.querySelector('.gate')) return;
+  show('chat'); q.value=''; q.style.height=''; bubble('user', text); gate(text); return;
+ }
  show('chat'); busy = true; send.disabled = true; q.value = ''; q.style.height = '';
- msgs.push({role:'user',content:text}); bubble('user',text);
+ msgs.push({role:'user',content:text}); if (!passed) bubble('user',text);
  const b = document.createElement('div'); b.className='msg bot'; b.innerHTML='<span class="typing"><i></i><i></i><i></i></span>'; log.appendChild(b); log.scrollTop=log.scrollHeight;
  try{
   const full = await reply(t => { const s = clean(t); if (s){ b.textContent = s; b.dir = isAr(s)?'rtl':'ltr'; log.scrollTop = log.scrollHeight; } });
@@ -293,7 +326,7 @@ async function ask(text){
   b.textContent = shown; b.dir = isAr(shown)?'rtl':'ltr';
   msgs.push({role:'assistant',content:shown});
   const m = full.match(/@@LEAD\s*(\{[\s\S]*\})/);
-  if (m && !leadDone){ try{ const l = JSON.parse(m[1]); if (l && typeof l==='object'){ leads.push(l); leadDone = true; renderLeads(); sys(T[L].leadSent, true); } }catch(e){} }
+  if (m && !leadDone){ try{ const l = JSON.parse(m[1]); if (l && typeof l==='object'){ if (vIdx>=0 && leads[vIdx]){ for (const k in l){ if (l[k] && !['name','contact','country'].includes(k)) leads[vIdx][k]=l[k]; } seen = Math.min(seen, vIdx); } else leads.push(l); leadDone = true; renderLeads(); sys(T[L].leadSent, true); } }catch(e){} }
  }catch(e){
   b.remove(); msgs.pop(); if (e && (e.code==='offline' || e.code==='http' || e instanceof TypeError)) setStatus(false);
   sys(e && e.code==='offline' ? T[L].offline : (e && e.code==='rate_limited' ? T[L].busy : T[L].err) + (e && e.detail ? ' — ' + String(e.detail).slice(0,220) : ''));
