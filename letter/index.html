@@ -45,6 +45,15 @@ li .d{color:var(--mu);font-size:14.5px}
 .ask{background:#fff7e6;border:1px solid #f3d9a4;border-radius:14px;padding:12px 14px;margin:6px 0 14px;font-weight:500}
 .yn{display:inline-flex;gap:6px;margin-inline-start:6px}
 .yn i{font-style:normal;font-size:12px;border:1px solid var(--line);border-radius:6px;padding:0 6px;color:var(--mu)}
+.pick{display:flex;gap:8px;margin:8px 0 4px}
+.pick button{flex:none;min-width:64px;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font:600 14px inherit;font-family:inherit;color:var(--mu);cursor:pointer}
+.pick button.y.on{background:#1f8a4c;border-color:#1f8a4c;color:#fff}
+.pick button.n.on{background:#6b6f78;border-color:#6b6f78;color:#fff}
+.send{margin:18px 0 6px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+.send textarea{width:100%;min-height:70px;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:16px;resize:vertical;background:var(--paper)}
+.send button{width:100%;margin-top:10px;border:0;border-radius:12px;padding:13px;background:var(--amber);color:#3a2600;font:700 16px inherit;font-family:inherit;cursor:pointer}
+.send button:disabled{opacity:.6}
+.send .msg{font-size:14px;margin:8px 0 0;color:var(--mu)}
 .sign{margin-top:22px;padding-top:16px;border-top:2px solid var(--navy)}
 .sign b{display:block;color:var(--navy)}
 .cta{display:block;text-align:center;margin:22px 0 0;background:var(--navy);color:#fff;text-decoration:none;border-radius:14px;padding:14px;font-weight:600}
@@ -84,17 +93,18 @@ html[lang=en] [data-lang=en],html[lang=ar] [data-lang=ar]{display:revert}
  </ol>
 
  <h2>B. Sources that need a subscription or login <span class="tag paid">Paid / login</span></h2>
- <p class="ask">Could you kindly let me know, for each one, whether United ATS is already subscribed or registered? <span class="yn"><i>Yes</i><i>No</i></span></p>
+ <p class="ask">Could you kindly let me know, for each one, whether United ATS is already subscribed or registered?</p>
  <ol>
-  <li><span class="n">Etimad</span><span class="d">Saudi government tenders · paid annual supplier subscription</span></li>
-  <li><span class="n">UNGM Pro</span><span class="d">Tender alerts and restricted UN notices · paid</span></li>
-  <li><span class="n">DevelopmentAid</span><span class="d">Full tender details and documents · paid membership</span></li>
-  <li><span class="n">GlobalTenders / TendersOnTime / BidDetail</span><span class="d">Tender aggregators · paid</span></li>
-  <li><span class="n">Dubai eSupply and other Gulf government portals</span><span class="d">Supplier registration</span></li>
-  <li><span class="n">ASECNA procurement</span><span class="d">Own website · supplier registration</span></li>
-  <li><span class="n">Ethiopian Airlines Group procurement</span><span class="d">Own website · supplier registration</span></li>
+  <li><span class="n">Etimad</span><span class="d">Saudi government tenders · paid annual supplier subscription</span><div class="pick" data-q="1"><button type="button" class="y">Yes</button><button type="button" class="n">No</button></div></li>
+  <li><span class="n">UNGM Pro</span><span class="d">Tender alerts and restricted UN notices · paid</span><div class="pick" data-q="2"><button type="button" class="y">Yes</button><button type="button" class="n">No</button></div></li>
+  <li><span class="n">DevelopmentAid</span><span class="d">Full tender details and documents · paid membership</span><div class="pick" data-q="3"><button type="button" class="y">Yes</button><button type="button" class="n">No</button></div></li>
+  <li><span class="n">GlobalTenders / TendersOnTime / BidDetail</span><span class="d">Tender aggregators · paid</span><div class="pick" data-q="4"><button type="button" class="y">Yes</button><button type="button" class="n">No</button></div></li>
+  <li><span class="n">Dubai eSupply and other Gulf government portals</span><span class="d">Supplier registration</span><div class="pick" data-q="5"><button type="button" class="y">Yes</button><button type="button" class="n">No</button></div></li>
+  <li><span class="n">ASECNA procurement</span><span class="d">Own website · supplier registration</span><div class="pick" data-q="6"><button type="button" class="y">Yes</button><button type="button" class="n">No</button></div></li>
+  <li><span class="n">Ethiopian Airlines Group procurement</span><span class="d">Own website · supplier registration</span><div class="pick" data-q="7"><button type="button" class="y">Yes</button><button type="button" class="n">No</button></div></li>
  </ol>
 
+ <div class="send"><b style="color:var(--navy)">Send your answers</b><p class="msg" style="margin:4px 0 8px">Tap Yes or No above, add any other portal or note, then send. It reaches me directly.</p><textarea placeholder="Other portals, accounts or notes (optional)"></textarea><button type="button" class="go">Send my answers</button><p class="msg out"></p></div>
  <p>Where the company is already subscribed, the Radar can make use of that access so no opportunity is missed. Where it is not, I can advise which subscriptions are worth it for United ATS's services, so the company only pays for what brings real tenders.</p>
  <p>Any access details would be handled in strict confidence and stay within the company's own accounts.</p>
  <p>I would be glad to show you the Radar working whenever it suits you.</p>
@@ -120,17 +130,18 @@ html[lang=en] [data-lang=en],html[lang=ar] [data-lang=ar]{display:revert}
  </ol>
 
  <h2>ثانيًا: مصادر تحتاج اشتراكًا أو تسجيل دخول <span class="tag paid">مدفوعة / تسجيل</span></h2>
- <p class="ask">أرجو التكرم بالإفادة لكل مصدر: هل الشركة مشتركة أو مسجلة به بالفعل؟ <span class="yn"><i>نعم</i><i>لا</i></span></p>
+ <p class="ask">أرجو التكرم بالإفادة لكل مصدر: هل الشركة مشتركة أو مسجلة به بالفعل؟</p>
  <ol>
-  <li><span class="n">منصة اعتماد</span><span class="d">المناقصات الحكومية السعودية · اشتراك سنوي مدفوع للموردين</span></li>
-  <li><span class="n">UNGM Pro</span><span class="d">تنبيهات المناقصات وإعلانات الأمم المتحدة المقيدة · مدفوع</span></li>
-  <li><span class="n">DevelopmentAid</span><span class="d">التفاصيل والمستندات الكاملة للمناقصات · عضوية مدفوعة</span></li>
-  <li><span class="n">GlobalTenders / TendersOnTime / BidDetail</span><span class="d">مواقع تجميع المناقصات · مدفوعة</span></li>
-  <li><span class="n">بوابة دبي للمشتريات وبوابات الخليج الحكومية الأخرى</span><span class="d">تسجيل كمورد</span></li>
-  <li><span class="n">مشتريات الأسيكنا (ASECNA)</span><span class="d">موقعها الخاص · تسجيل كمورد</span></li>
-  <li><span class="n">مشتريات مجموعة الخطوط الجوية الإثيوبية</span><span class="d">موقعها الخاص · تسجيل كمورد</span></li>
+  <li><span class="n">منصة اعتماد</span><span class="d">المناقصات الحكومية السعودية · اشتراك سنوي مدفوع للموردين</span><div class="pick" data-q="1"><button type="button" class="y">نعم</button><button type="button" class="n">لا</button></div></li>
+  <li><span class="n">UNGM Pro</span><span class="d">تنبيهات المناقصات وإعلانات الأمم المتحدة المقيدة · مدفوع</span><div class="pick" data-q="2"><button type="button" class="y">نعم</button><button type="button" class="n">لا</button></div></li>
+  <li><span class="n">DevelopmentAid</span><span class="d">التفاصيل والمستندات الكاملة للمناقصات · عضوية مدفوعة</span><div class="pick" data-q="3"><button type="button" class="y">نعم</button><button type="button" class="n">لا</button></div></li>
+  <li><span class="n">GlobalTenders / TendersOnTime / BidDetail</span><span class="d">مواقع تجميع المناقصات · مدفوعة</span><div class="pick" data-q="4"><button type="button" class="y">نعم</button><button type="button" class="n">لا</button></div></li>
+  <li><span class="n">بوابة دبي للمشتريات وبوابات الخليج الحكومية الأخرى</span><span class="d">تسجيل كمورد</span><div class="pick" data-q="5"><button type="button" class="y">نعم</button><button type="button" class="n">لا</button></div></li>
+  <li><span class="n">مشتريات الأسيكنا (ASECNA)</span><span class="d">موقعها الخاص · تسجيل كمورد</span><div class="pick" data-q="6"><button type="button" class="y">نعم</button><button type="button" class="n">لا</button></div></li>
+  <li><span class="n">مشتريات مجموعة الخطوط الجوية الإثيوبية</span><span class="d">موقعها الخاص · تسجيل كمورد</span><div class="pick" data-q="7"><button type="button" class="y">نعم</button><button type="button" class="n">لا</button></div></li>
  </ol>
 
+ <div class="send"><b style="color:var(--navy)">إرسال الإجابات</b><p class="msg" style="margin:4px 0 8px">اختر نعم أو لا لكل مصدر، وأضف أي بوابة أو ملاحظة أخرى، ثم أرسل. تصلني مباشرة.</p><textarea placeholder="بوابات أو حسابات أو ملاحظات أخرى (اختياري)"></textarea><button type="button" class="go">إرسال الإجابات</button><p class="msg out"></p></div>
  <p>في حال كانت الشركة مشتركة بالفعل، يمكن للرادار الاستفادة من هذا الاشتراك حتى لا تفوتنا أي فرصة. وفي حال لم تكن مشتركة، يمكنني اقتراح الاشتراكات الأنسب لخدمات الشركة، بحيث تدفع الشركة فقط فيما يأتي بمناقصات حقيقية.</p>
  <p>وسيتم التعامل مع أي بيانات دخول بسرية تامة، وتظل ضمن حسابات الشركة.</p>
  <p>ويسعدني أن أعرض على حضرتك الرادار وهو يعمل في الوقت الذي يناسبك.</p>
@@ -150,6 +161,17 @@ html[lang=en] [data-lang=en],html[lang=ar] [data-lang=ar]{display:revert}
  function set(l){h.lang=l;h.dir=l==="ar"?"rtl":"ltr";document.querySelectorAll(".sw button").forEach(function(b){b.classList.toggle("on",b.dataset.l===l)});try{localStorage.setItem("letter_lang",l)}catch(e){}window.scrollTo(0,0)}
  document.querySelectorAll(".sw button").forEach(function(b){b.onclick=function(){set(b.dataset.l)}});
  set(start==="ar"?"ar":"en");
+ var NAMES=["Etimad","UNGM Pro","DevelopmentAid","GlobalTenders / TendersOnTime / BidDetail","Dubai eSupply and Gulf portals","ASECNA procurement","Ethiopian Airlines procurement"];
+ document.querySelectorAll(".pick button").forEach(function(btn){btn.onclick=function(){var q=btn.parentNode.dataset.q,v=btn.classList.contains("y")?"y":"n";
+  document.querySelectorAll('.pick[data-q="'+q+'"]').forEach(function(p){p.querySelector(".y").classList.toggle("on",v==="y");p.querySelector(".n").classList.toggle("on",v==="n")})}});
+ document.querySelectorAll(".send .go").forEach(function(go){go.onclick=function(){
+  var box=go.parentNode,note=box.querySelector("textarea").value.trim(),out=box.querySelector(".out"),ar=h.lang==="ar",ans=[];
+  NAMES.forEach(function(n,i){var p=document.querySelector('.pick[data-q="'+(i+1)+'"]'),y=p.querySelector(".y.on"),no=p.querySelector(".n.on");ans.push(n+": "+(y?"Yes":no?"No":"not answered"))});
+  if(!document.querySelector(".pick .on")&&!note){out.textContent=ar?"اختر نعم أو لا لمصدر واحد على الأقل.":"Please answer at least one source.";return}
+  go.disabled=true;out.textContent=ar?"جارٍ الإرسال…":"Sending…";
+  fetch("https://uats.gangahoria.workers.dev/lead",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lead:{name:"Eng. Reda: tender portal answers",organisation:"United ATS",contact:"letter-answers-reda",language:ar?"Arabic":"English",summary:"Subscriptions: "+ans.join("; ")+(note?" | Note: "+note:""),interest:"Tender Radar subscriptions"},messages:[]})})
+  .then(function(r){if(!r.ok)throw 0;document.querySelectorAll(".send .out").forEach(function(o){o.textContent=ar?"شكرًا جزيلًا، وصلتني إجاباتك.":"Thank you, your answers reached me."});document.querySelectorAll(".send .go").forEach(function(g){g.textContent=ar?"تم الإرسال ✓":"Sent ✓"})})
+  .catch(function(){go.disabled=false;out.textContent=ar?"تعذّر الإرسال. يمكنك الرد على البريد مباشرة.":"Could not send. You can simply reply to the email."})}});
 })();
 </script>
 </body>
