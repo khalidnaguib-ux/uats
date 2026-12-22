@@ -205,7 +205,7 @@ export default {
       if (path === "/admin/email") {
         const L = body.lead || {};
         try {
-          const r = await gemJSON(env, `Write a short, warm, professional follow-up email from the United ATS team to this contact. Use ONLY the company content below; never invent prices, dates or projects. Mention 1 to 3 services or upcoming course dates that match the contact's interests, and end with one clear next step (a call or a proposal). Write it in ${/arab/i.test(L.language || "") ? "Arabic" : "English"}. Plain text, no markdown, 80 to 150 words. Sign as "The United ATS team".
+          const r = await gemJSON(env, `Write a short, warm, professional follow-up email from the United ATS team to this contact. Use ONLY the company content below; never invent prices, dates or projects. Mention 1 to 3 services or upcoming course dates that match the contact's interests, and end with one clear next step (a call or a proposal). Never suggest or mention a day, date, time or period for a call or meeting (no "this week", "tomorrow", "Thursday"); ask the contact when it suits them instead. Put a blank line between the greeting, each paragraph and the sign-off. Write it in ${/arab/i.test(L.language || "") ? "Arabic" : "English"}. Plain text, no markdown, 80 to 150 words. Sign as "The United ATS team".
 
 CONTACT: ${JSON.stringify({ name: L.name, organisation: L.organisation, country: L.country, interests: L.interests, summary: L.summary, stage: L.stage, notes: L.notes })}
 
