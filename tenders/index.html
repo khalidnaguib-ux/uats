@@ -86,18 +86,18 @@ html[lang=ar] .t h3{font-family:Cairo,sans-serif;font-size:17px}
 <main><article class="card">
 <p class="eyebrow"><span data-lang="en">Tender Radar</span><span data-lang="ar">رادار المناقصات</span></p>
 <h1><span data-lang="en">Open tenders that may suit United ATS</span><span data-lang="ar">مناقصات مفتوحة قد تناسب United ATS</span></h1>
-<p data-lang="en">Dear Eng. Reda, these are the tenders the radar has collected. For each one, please tap <b>Interested</b> or <b>Not interested</b>, then press Send at the bottom. Your choices tell me what to look for next.</p>
-<p data-lang="ar">المهندس رضا المحترم، هذه هي المناقصات التي جمعها الرادار. أرجو أن تختار لكل منها <b>مهتم</b> أو <b>غير مهتم</b>، ثم تضغط إرسال في الأسفل. اختياراتك ستوجّهني إلى ما أبحث عنه بعد ذلك.</p>
+<p data-lang="en">Dear <span class="to-en">Eng. Reda</span>, these are the tenders the radar has collected. For each one, please tap <b>Interested</b> or <b>Not interested</b>, then press Send at the bottom. Your choices tell me what to look for next.</p>
+<p data-lang="ar"><span class="to-ar">المهندس رضا</span> المحترم، هذه هي المناقصات التي جمعها الرادار. أرجو أن تختار لكل منها <b>مهتم</b> أو <b>غير مهتم</b>، ثم تضغط إرسال في الأسفل. اختياراتك ستوجّهني إلى ما أبحث عنه بعد ذلك.</p>
 <div id="list"><p class="wait"><span data-lang="en">Loading the tenders…</span><span data-lang="ar">جارٍ تحميل المناقصات…</span></p></div>
 <div class="send"><textarea id="note" placeholder="Any comment (optional) · أي ملاحظة (اختياري)"></textarea>
 <button class="go" type="button" id="go"><span data-lang="en">Send my choices</span><span data-lang="ar">إرسال اختياراتي</span></button>
 <p class="msg" id="out"></p><button type="button" id="done" hidden style="background:var(--navy);color:#fff"><span data-lang="en">Done, close</span><span data-lang="ar">تم، إغلاق</span></button></div>
-<div id="bye" style="position:fixed;inset:0;z-index:20;background:var(--navy);color:#fff;display:none;place-items:center;text-align:center;padding:30px"><div><div style="font-size:46px">✓</div><p style="font-size:20px;font-weight:700;margin:10px 0 6px"><span data-lang="en">Thank you, Eng. Reda</span><span data-lang="ar">شكرًا جزيلًا، مهندس رضا</span></p><p style="color:#b9c4d4"><span data-lang="en">Your choices were received. You can close this page now.</span><span data-lang="ar">وصلتني اختياراتك. يمكنك إغلاق هذه الصفحة الآن.</span></p></div></div>
+<div id="bye" style="position:fixed;inset:0;z-index:20;background:var(--navy);color:#fff;display:none;place-items:center;text-align:center;padding:30px"><div><div style="font-size:46px">✓</div><p style="font-size:20px;font-weight:700;margin:10px 0 6px"><span data-lang="en">Thank you, <span class="to-en">Eng. Reda</span></span><span data-lang="ar">شكرًا جزيلًا، <span class="to-ar">مهندس رضا</span></span></p><p style="color:#b9c4d4"><span data-lang="en">Your choices were received. You can close this page now.</span><span data-lang="ar">وصلتني اختياراتك. يمكنك إغلاق هذه الصفحة الآن.</span></p></div></div>
 <div class="sign"><span data-lang="en">Best regards,</span><span data-lang="ar">مع خالص التحية،</span><b data-lang="en">Khalid Naguib</b><b data-lang="ar">خالد نجيب</b></div>
 </article></main>
 <script>
 (function(){
- var h=document.documentElement,qs=new URLSearchParams(location.search),q=qs.get("lang"),saved=null,API="https://uats.gangahoria.workers.dev",ID=(qs.get("id")||"").replace(/[^a-z0-9]/gi,""),ITEMS=[],ANS={};
+ var h=document.documentElement,qs=new URLSearchParams(location.search),q=qs.get("lang"),saved=null,API="https://uats.gangahoria.workers.dev",ID=(qs.get("id")||"").replace(/[^a-z0-9]/gi,""),ITEMS=[],ANS={},WHO=(qs.get("to")||"").slice(0,60);if(WHO)document.querySelectorAll(".to-en,.to-ar").forEach(function(e){e.textContent=WHO});
  try{saved=localStorage.getItem("letter_lang")}catch(e){}
  var start=q||saved||((navigator.language||"").slice(0,2)==="ar"?"ar":"en");
  function esc(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -120,7 +120,7 @@ html[lang=ar] .t h3{font-family:Cairo,sans-serif;font-size:17px}
  document.getElementById("go").onclick=function(){var out=document.getElementById("out"),note=document.getElementById("note").value.trim(),go=this;
   if(!Object.keys(ANS).length&&!note){out.textContent=ar()?"اختر لمناقصة واحدة على الأقل.":"Please choose for at least one tender.";return}
   go.disabled=true;out.textContent=ar()?"جارٍ الإرسال…":"Sending…";
-  fetch(API+"/tender-letter-answer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:ID,answers:ANS,note:note,lang:h.lang})})
+  fetch(API+"/tender-letter-answer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:ID,answers:ANS,note:note,lang:h.lang,who:WHO})})
   .then(function(r){if(!r.ok)throw 0;out.textContent=ar()?"شكرًا جزيلًا، وصلتني اختياراتك.":"Thank you, your choices reached me.";go.querySelector("[data-lang=en]").textContent="Sent ✓";go.querySelector("[data-lang=ar]").textContent="تم الإرسال ✓";var d=document.getElementById("done");d.hidden=false;d.onclick=function(){try{window.close()}catch(e){}setTimeout(function(){document.getElementById("bye").style.display="grid"},250)}})
   .catch(function(){go.disabled=false;out.textContent=ar()?"تعذّر الإرسال. يمكنك الرد على البريد مباشرة.":"Could not send. You can simply reply to the email."})};
 })();

@@ -78,9 +78,9 @@ html[lang=en] [data-lang=en],html[lang=ar] [data-lang=ar]{display:revert}
 
 <!-- ENGLISH -->
 <div data-lang="en">
- <p class="eyebrow">For Eng. Reda · United ATS</p>
+ <p class="eyebrow">For <span class="to-en">Eng. Reda</span> · United ATS</p>
  <h1>Tender Radar: a working first version, and a question on subscriptions</h1>
- <p>Dear Eng. Reda,</p>
+ <p>Dear <span class="to-en">Eng. Reda</span>,</p>
  <p>I hope you and your family are well.</p>
  <p>Following the video I sent you, I have built a working first version of the Tender Radar for United ATS. Every morning it searches tender sources automatically, keeps only aviation notices that are still open, and scores each one against United ATS services (flight procedure design, eTOD, AIM, training and more), so the team sees only the tenders worth looking at.</p>
  <p>I would like to share which sources it covers, and ask you about the ones it cannot reach without a subscription or a company login.</p>
@@ -114,9 +114,9 @@ html[lang=en] [data-lang=en],html[lang=ar] [data-lang=ar]{display:revert}
 
 <!-- ARABIC -->
 <div data-lang="ar">
- <p class="eyebrow">إلى المهندس رضا · يونايتد إيه تي إس</p>
+ <p class="eyebrow">إلى <span class="to-ar">المهندس رضا</span> · يونايتد إيه تي إس</p>
  <h1>رادار المناقصات: نسخة أولى تعمل، واستفسار عن الاشتراكات</h1>
- <p>المهندس رضا المحترم،</p>
+ <p><span class="to-ar">المهندس رضا</span> المحترم،</p>
  <p>أرجو أن تكونوا أنتم والأسرة بخير.</p>
  <p>بعد الفيديو الذي أرسلته لحضرتك، قمت ببناء نسخة أولى تعمل فعليًا من رادار المناقصات ليونايتد إيه تي إس. يبحث الرادار كل صباح تلقائيًا في مصادر المناقصات، ويبقي فقط إعلانات الطيران المفتوحة، ويقيّم مدى مطابقة كل منها لخدمات الشركة (تصميم إجراءات الطيران، بيانات التضاريس والعوائق eTOD، إدارة المعلومات الملاحية، التدريب وغيرها)، بحيث يرى الفريق المناقصات التي تستحق الاهتمام فقط.</p>
  <p>وأود أن أطلع حضرتك على المصادر التي يغطيها، وأن أستفسر عن المصادر التي لا يمكنه الوصول إليها إلا باشتراك أو تسجيل دخول باسم الشركة.</p>
@@ -154,7 +154,9 @@ html[lang=en] [data-lang=en],html[lang=ar] [data-lang=ar]{display:revert}
 
 <script>
 (function(){
- var h=document.documentElement,q=new URLSearchParams(location.search).get("lang"),saved=null;
+ var h=document.documentElement,qs=new URLSearchParams(location.search),q=qs.get("lang"),saved=null,WHO=(qs.get("to")||"").slice(0,60),RID="";
+ try{RID=localStorage.getItem("letter_rid")||"";if(!RID){RID=Math.random().toString(36).slice(2,10);localStorage.setItem("letter_rid",RID)}}catch(e){RID=Math.random().toString(36).slice(2,10)}
+ if(WHO){RID=WHO.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g,"-").slice(0,30)+"-"+RID.slice(0,4);document.querySelectorAll(".to-en,.to-ar").forEach(function(e){e.textContent=WHO})}
  try{saved=localStorage.getItem("letter_lang")}catch(e){}
  var start=q||saved||((navigator.language||"").slice(0,2)==="ar"?"ar":"en");
  function set(l){h.lang=l;h.dir=l==="ar"?"rtl":"ltr";document.querySelectorAll(".sw button").forEach(function(b){b.classList.toggle("on",b.dataset.l===l)});try{localStorage.setItem("letter_lang",l)}catch(e){}window.scrollTo(0,0)}
@@ -168,7 +170,7 @@ html[lang=en] [data-lang=en],html[lang=ar] [data-lang=ar]{display:revert}
   NAMES.forEach(function(n,i){var p=document.querySelector('.pick[data-q="'+(i+1)+'"]'),y=p.querySelector(".y.on"),no=p.querySelector(".n.on");ans.push(n+": "+(y?"Yes":no?"No":"not answered"))});
   if(!document.querySelector(".pick .on")&&!note){out.textContent=ar?"اختر نعم أو لا لمصدر واحد على الأقل.":"Please answer at least one source.";return}
   go.disabled=true;out.textContent=ar?"جارٍ الإرسال…":"Sending…";
-  fetch("https://uats.gangahoria.workers.dev/lead",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lead:{name:"Eng. Reda: tender portal answers",organisation:"United ATS",contact:"letter-answers-reda",language:ar?"Arabic":"English",summary:"Subscriptions: "+ans.join("; ")+(note?" | Note: "+note:""),interest:"Tender Radar subscriptions"},messages:[]})})
+  fetch("https://uats.gangahoria.workers.dev/lead",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lead:{name:"Sources letter reply"+(WHO?" ("+WHO+")":""),organisation:"United ATS",contact:"letter-answers-"+RID,who:WHO,language:ar?"Arabic":"English",summary:"Subscriptions: "+ans.join("; ")+(note?" | Note: "+note:""),interest:"Tender Radar subscriptions"},messages:[]})})
   .then(function(r){if(!r.ok)throw 0;document.querySelectorAll(".send .out").forEach(function(o){o.textContent=ar?"شكرًا جزيلًا، وصلتني إجاباتك.":"Thank you, your answers reached me."});document.querySelectorAll(".send .go").forEach(function(g){g.textContent=ar?"تم الإرسال ✓":"Sent ✓"})})
   .catch(function(){go.disabled=false;out.textContent=ar?"تعذّر الإرسال. يمكنك الرد على البريد مباشرة.":"Could not send. You can simply reply to the email."})}});
 })();

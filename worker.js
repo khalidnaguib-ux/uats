@@ -206,6 +206,7 @@ export default {
       if (path === "/tender-letter") return json({ id, at: L.at, items: L.items.map(({ src, ...x }) => x), answered: L.answeredAt || "" });
       const ans = {}; Object.entries(body.answers || {}).forEach(([k, v]) => { if (L.items.some(x => x.id === k) && ["yes", "no"].includes(v)) ans[k] = v; });
       L.answers = ans; L.note = String(body.note || "").slice(0, 1000); L.answeredAt = new Date().toISOString(); L.lang = body.lang === "ar" ? "ar" : "en";
+      L.replies = [...(L.replies || []), { who: String(body.who || "").slice(0, 60), at: L.answeredAt, answers: ans, note: L.note, lang: L.lang }].slice(-50);
       await st.put("tl:" + id, L);
       const idx = (await st.get("tl-index")) || []; await st.put("tl-index", [id, ...idx.filter(x => x !== id)].slice(0, 20));
       return json({ ok: true });
@@ -234,7 +235,7 @@ ${KB()}`, { type: "ARRAY", items: { type: "OBJECT", properties: { id: { type: "S
       }
       if (path === "/admin/tender-letters") {
         const st = leadStore(env), idx = (await st.get("tl-index")) || [], out = [];
-        for (const id of idx.slice(0, 10)) { const L = await st.get("tl:" + id); if (L) out.push({ id, at: L.at, count: L.items.length, answers: L.answers || {}, note: L.note || "", answeredAt: L.answeredAt || "", titles: Object.fromEntries(L.items.map(x => [x.id, x.title])) }); }
+        for (const id of idx.slice(0, 10)) { const L = await st.get("tl:" + id); if (L) out.push({ id, at: L.at, count: L.items.length, answers: L.answers || {}, note: L.note || "", answeredAt: L.answeredAt || "", replies: L.replies || [], titles: Object.fromEntries(L.items.map(x => [x.id, x.title])) }); }
         return json({ letters: out });
       }
       if (path === "/admin/email") {
