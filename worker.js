@@ -113,7 +113,7 @@ async function withLead(text, contents, base, headers, model) {
 
 // ---------- Leads store (CRM) ----------
 const OWNER = "gangahoria@gmail.com";
-const FB_PROJECT = "lmd-gemini";
+const FB_PROJECT = "tender-radar-30df4";
 export class LeadStore extends DurableObject {
   async get(k) { return (await this.ctx.storage.get(k)) ?? null; }
   async put(k, v) { await this.ctx.storage.put(k, v); }
