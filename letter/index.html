@@ -105,7 +105,7 @@ html[lang=en] [data-lang=en],html[lang=ar] [data-lang=ar]{display:revert}
   <li><span class="n"><a href="https://corporate.ethiopianairlines.com/" target="_blank" rel="noopener">Ethiopian Airlines Group procurement</a></span><span class="d">Own website · supplier registration</span><div class="pick" data-q="7"><button type="button" class="y">Yes</button><button type="button" class="n">No</button></div></li>
  </ol>
 
- <div class="send"><b style="color:var(--navy)">Send your answers</b><p class="msg" style="margin:4px 0 8px">Tap Yes or No above, add any other portal or note, then send. It reaches me directly.</p><textarea placeholder="Other portals, accounts or notes (optional)"></textarea><button type="button" class="go">Send my answers</button><p class="msg out"></p></div>
+ <div class="send"><b style="color:var(--navy)">Send your answers</b><p class="msg" style="margin:4px 0 8px">Tap Yes or No above, add any other portal or note, then send. It reaches me directly.</p><textarea placeholder="Other portals, accounts or notes (optional)"></textarea><button type="button" class="go">Send my answers</button><p class="msg out"></p><button type="button" class="done" hidden style="background:var(--navy);color:#fff">Done, close</button></div>
  <p>Where the company is already subscribed, the Radar can make use of that access so no opportunity is missed. Where it is not, I can advise which subscriptions are worth it for United ATS's services, so the company only pays for what brings real tenders.</p>
  <p>Any access details would be handled in strict confidence and stay within the company's own accounts.</p>
  <div class="sign"><p style="margin:0">Best regards,</p><b>Khalid Naguib</b></div>
@@ -141,7 +141,7 @@ html[lang=en] [data-lang=en],html[lang=ar] [data-lang=ar]{display:revert}
   <li><span class="n"><a href="https://corporate.ethiopianairlines.com/" target="_blank" rel="noopener">مشتريات مجموعة الخطوط الجوية الإثيوبية</a></span><span class="d">موقعها الخاص · تسجيل كمورد</span><div class="pick" data-q="7"><button type="button" class="y">نعم</button><button type="button" class="n">لا</button></div></li>
  </ol>
 
- <div class="send"><b style="color:var(--navy)">إرسال الإجابات</b><p class="msg" style="margin:4px 0 8px">اختر نعم أو لا لكل مصدر، وأضف أي بوابة أو ملاحظة أخرى، ثم أرسل. تصلني مباشرة.</p><textarea placeholder="بوابات أو حسابات أو ملاحظات أخرى (اختياري)"></textarea><button type="button" class="go">إرسال الإجابات</button><p class="msg out"></p></div>
+ <div class="send"><b style="color:var(--navy)">إرسال الإجابات</b><p class="msg" style="margin:4px 0 8px">اختر نعم أو لا لكل مصدر، وأضف أي بوابة أو ملاحظة أخرى، ثم أرسل. تصلني مباشرة.</p><textarea placeholder="بوابات أو حسابات أو ملاحظات أخرى (اختياري)"></textarea><button type="button" class="go">إرسال الإجابات</button><p class="msg out"></p><button type="button" class="done" hidden style="background:var(--navy);color:#fff">تم، إغلاق</button></div>
  <p>في حال كانت الشركة مشتركة بالفعل، يمكن للرادار الاستفادة من هذا الاشتراك حتى لا تفوتنا أي فرصة. وفي حال لم تكن مشتركة، يمكنني اقتراح الاشتراكات الأنسب لخدمات الشركة، بحيث تدفع الشركة فقط فيما يأتي بمناقصات حقيقية.</p>
  <p>وسيتم التعامل مع أي بيانات دخول بسرية تامة، وتظل ضمن حسابات الشركة.</p>
  <div class="sign"><p style="margin:0">مع خالص التحية،</p><b>خالد نجيب</b></div>
@@ -150,6 +150,7 @@ html[lang=en] [data-lang=en],html[lang=ar] [data-lang=ar]{display:revert}
 
 </article>
 </main>
+<div id="bye" style="position:fixed;inset:0;z-index:20;background:var(--navy);color:#fff;display:none;place-items:center;text-align:center;padding:30px"><div><div style="font-size:46px">✓</div><p style="font-size:20px;font-weight:700;margin:10px 0 6px"><span data-lang="en">Thank you, <span class="to-en">Eng. Reda</span></span><span data-lang="ar">شكرًا جزيلًا، <span class="to-ar">مهندس رضا</span></span></p><p style="color:#b9c4d4"><span data-lang="en">Your answers were received. You can close this page now.</span><span data-lang="ar">وصلتني إجاباتك. يمكنك إغلاق هذه الصفحة الآن.</span></p></div></div>
 <footer><span data-lang="en">Concept by Khalid Naguib</span><span data-lang="ar">فكرة وتنفيذ: خالد نجيب</span></footer>
 
 <script>
@@ -171,7 +172,7 @@ html[lang=en] [data-lang=en],html[lang=ar] [data-lang=ar]{display:revert}
   if(!document.querySelector(".pick .on")&&!note){out.textContent=ar?"اختر نعم أو لا لمصدر واحد على الأقل.":"Please answer at least one source.";return}
   go.disabled=true;out.textContent=ar?"جارٍ الإرسال…":"Sending…";
   fetch("https://uats.gangahoria.workers.dev/lead",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lead:{name:"Sources letter reply"+(WHO?" ("+WHO+")":""),organisation:"United ATS",contact:"letter-answers-"+RID,who:WHO,language:ar?"Arabic":"English",summary:"Subscriptions: "+ans.join("; ")+(note?" | Note: "+note:""),interest:"Tender Radar subscriptions"},messages:[]})})
-  .then(function(r){if(!r.ok)throw 0;document.querySelectorAll(".send .out").forEach(function(o){o.textContent=ar?"شكرًا جزيلًا، وصلتني إجاباتك.":"Thank you, your answers reached me."});document.querySelectorAll(".send .go").forEach(function(g){g.textContent=ar?"تم الإرسال ✓":"Sent ✓"})})
+  .then(function(r){if(!r.ok)throw 0;document.querySelectorAll(".send .out").forEach(function(o){o.textContent=ar?"شكرًا جزيلًا، وصلتني إجاباتك.":"Thank you, your answers reached me."});document.querySelectorAll(".send .go").forEach(function(g){g.textContent=ar?"تم الإرسال ✓":"Sent ✓"});document.querySelectorAll(".send .done").forEach(function(d){d.hidden=false;d.onclick=function(){try{window.close()}catch(e){}setTimeout(function(){document.getElementById("bye").style.display="grid"},250)}})})
   .catch(function(){go.disabled=false;out.textContent=ar?"تعذّر الإرسال. يمكنك الرد على البريد مباشرة.":"Could not send. You can simply reply to the email."})}});
 })();
 </script>
