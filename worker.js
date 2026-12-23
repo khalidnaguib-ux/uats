@@ -199,6 +199,15 @@ export default {
 
     const path = new URL(request.url).pathname;
     if (path === "/lead") return json(await saveLead(env, body.lead || {}, body.messages));
+    // Question letter (any subject): the page reads it by id and sends answers back.
+    if (path === "/ask" || path === "/ask-answer") {
+      const id = String(body.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 16), st = leadStore(env), Q = id && await st.get("ask:" + id);
+      if (!Q) return json({ error: "not found" }, 404);
+      if (path === "/ask") { const { replies, ...pub } = Q; return json(pub); }
+      const ans = {}; (Q.items || []).forEach((it, i) => { const v = (body.answers || {})[i]; if (v != null && String(v).trim()) ans[i] = String(v).slice(0, it.type === "text" ? 2000 : 40); });
+      Q.replies = [...(Q.replies || []), { who: String(body.who || "").slice(0, 60), at: new Date().toISOString(), answers: ans, note: String(body.note || "").slice(0, 2000), lang: body.lang === "ar" ? "ar" : "en" }].slice(-100);
+      await st.put("ask:" + id, Q); return json({ ok: true });
+    }
     // Tender letter: the page reads one letter by its id, and sends back Interested / Not interested.
     if (path === "/tender-letter" || path === "/tender-letter-answer") {
       const id = String(body.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 16), st = leadStore(env), L = id && await st.get("tl:" + id);
@@ -232,6 +241,35 @@ ${KB()}`, { type: "ARRAY", items: { type: "OBJECT", properties: { id: { type: "S
         await leadStore(env).put("tl:" + id, { id, at: new Date().toISOString(), items });
         const st = leadStore(env), idx = (await st.get("tl-index")) || []; await st.put("tl-index", [id, ...idx].slice(0, 20));
         return json({ id, count: items.length });
+      }
+      if (path === "/admin/ask-create") {
+        const T = ["yn", "io", "int", "ag", "custom", "text"];
+        const items = (Array.isArray(body.items) ? body.items : []).slice(0, 30).map(x => ({ q: String(x.q || "").slice(0, 400), type: T.includes(x.type) ? x.type : "yn", a: String(x.a || "").slice(0, 30), b: String(x.b || "").slice(0, 30) })).filter(x => x.q);
+        if (!items.length) return json({ error: "add at least one question" }, 400);
+        const Q = { title: String(body.title || "").slice(0, 160), intro: String(body.intro || "").slice(0, 2000), items, to: String(body.to || "").slice(0, 60), from: String(body.from || "Khalid Naguib").slice(0, 60), at: new Date().toISOString(), tr: null };
+        const into = body.translate === "ar" ? "Arabic (Modern Standard)" : body.translate === "en" ? "English" : "";
+        if (into) {
+          try {
+            const r = await gemJSON(env, `Translate this short letter into ${into}. Keep it natural and polite, keep names as they are, and do not add anything. Return the same structure.
+${JSON.stringify({ title: Q.title, intro: Q.intro, items: items.map(x => ({ q: x.q, a: x.a, b: x.b })) })}`,
+              { type: "OBJECT", properties: { title: { type: "STRING" }, intro: { type: "STRING" }, items: { type: "ARRAY", items: { type: "OBJECT", properties: { q: { type: "STRING" }, a: { type: "STRING" }, b: { type: "STRING" } }, required: ["q"] } } }, required: ["items"] });
+            Q.tr = { lang: body.translate, title: r.title || "", intro: r.intro || "", items: (r.items || []).map(x => ({ q: x.q || "", a: x.a || "", b: x.b || "" })) };
+          } catch (e) { Q.trError = String(e.message || e).slice(0, 120); }
+        }
+        const id = [...crypto.getRandomValues(new Uint8Array(6))].map(b => b.toString(36).padStart(2, "0")).join("").slice(0, 10);
+        const st = leadStore(env); await st.put("ask:" + id, { id, ...Q }); await st.put("ask-index", [id, ...((await st.get("ask-index")) || [])].slice(0, 40));
+        return json({ id, translated: !!Q.tr, trError: Q.trError || "" });
+      }
+      if (path === "/admin/asks") {
+        const st = leadStore(env), out = [];
+        for (const id of ((await st.get("ask-index")) || []).slice(0, 30)) { const Q = await st.get("ask:" + id); if (Q) out.push(Q); }
+        return json({ asks: out });
+      }
+      if (path === "/admin/ask-delete" || path === "/admin/ask-reply-delete") {
+        const st = leadStore(env), id = String(body.id || "").replace(/[^a-z0-9]/gi, ""), Q = await st.get("ask:" + id);
+        if (!Q) return json({ ok: true });
+        if (path === "/admin/ask-delete") { await st.put("ask:" + id, null); await st.put("ask-index", ((await st.get("ask-index")) || []).filter(x => x !== id)); return json({ ok: true }); }
+        Q.replies = (Q.replies || []).filter(r => r.at !== body.at); await st.put("ask:" + id, Q); return json({ ok: true });
       }
       if (path === "/admin/tender-letter-delete" || path === "/admin/tender-reply-delete") {
         const st = leadStore(env), id = String(body.id || "").replace(/[^a-z0-9]/gi, ""), L = await st.get("tl:" + id);
