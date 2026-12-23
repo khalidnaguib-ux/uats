@@ -199,9 +199,44 @@ export default {
 
     const path = new URL(request.url).pathname;
     if (path === "/lead") return json(await saveLead(env, body.lead || {}, body.messages));
+    // Tender letter: the page reads one letter by its id, and sends back Interested / Not interested.
+    if (path === "/tender-letter" || path === "/tender-letter-answer") {
+      const id = String(body.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 16), st = leadStore(env), L = id && await st.get("tl:" + id);
+      if (!L) return json({ error: "letter not found" }, 404);
+      if (path === "/tender-letter") return json({ id, at: L.at, items: L.items.map(({ src, ...x }) => x), answered: L.answeredAt || "" });
+      const ans = {}; Object.entries(body.answers || {}).forEach(([k, v]) => { if (L.items.some(x => x.id === k) && ["yes", "no"].includes(v)) ans[k] = v; });
+      L.answers = ans; L.note = String(body.note || "").slice(0, 1000); L.answeredAt = new Date().toISOString(); L.lang = body.lang === "ar" ? "ar" : "en";
+      await st.put("tl:" + id, L);
+      const idx = (await st.get("tl-index")) || []; await st.put("tl-index", [id, ...idx.filter(x => x !== id)].slice(0, 20));
+      return json({ ok: true });
+    }
     if (path.startsWith("/admin/")) {
       if (!(await ownerOk(request))) return json({ error: "not allowed" }, 401);
       if (path === "/admin/leads") return json({ leads: Object.values((await leadStore(env).get("leads")) || {}) });
+      if (path === "/admin/tender-letter") {
+        const items = (Array.isArray(body.tenders) ? body.tenders : []).slice(0, 25).map(t => ({ id: String(t.id || "").slice(0, 60), title: String(t.title || "").slice(0, 220),
+          client: String(t.client || "").slice(0, 140), deadline: String(t.deadline || "").slice(0, 10), fit: String(t.fit || ""), link: String(t.link || "").slice(0, 400),
+          src: String(t.why || t.notes || "").slice(0, 400), kind: String(t.kind || "") })).filter(t => t.id && t.title);
+        if (!items.length) return json({ error: "no tenders" }, 400);
+        try {
+          const r = await gemJSON(env, `For each tender below, write for the founder of United ATS (an Egyptian aviation technology services company) a short note on what the tender is and why it matters, or not, for the company. Use only the tender data and the company content; do not invent values, budgets or dates. note_en: English, at most 28 words. note_ar: the same note in clear Modern Standard Arabic. title_ar: the tender title in Arabic. Keep proper names (organisations, countries) recognisable.
+
+TENDERS: ${JSON.stringify(items.map(({ id, title, client, deadline, fit, src, kind }) => ({ id, title, client, deadline, fit, context: src, kind })))}
+
+${KB()}`, { type: "ARRAY", items: { type: "OBJECT", properties: { id: { type: "STRING" }, title_ar: { type: "STRING" }, note_en: { type: "STRING" }, note_ar: { type: "STRING" } }, required: ["id", "note_en", "note_ar"] } });
+          const by = {}; (Array.isArray(r) ? r : []).forEach(x => { by[x.id] = x; });
+          items.forEach(x => { const n = by[x.id] || {}; x.title_ar = n.title_ar || ""; x.note_en = n.note_en || ""; x.note_ar = n.note_ar || ""; });
+        } catch (e) { items.forEach(x => { x.note_en = x.src.slice(0, 160); x.note_ar = ""; x.title_ar = ""; }); }
+        const id = [...crypto.getRandomValues(new Uint8Array(6))].map(b => b.toString(36).padStart(2, "0")).join("").slice(0, 10);
+        await leadStore(env).put("tl:" + id, { id, at: new Date().toISOString(), items });
+        const st = leadStore(env), idx = (await st.get("tl-index")) || []; await st.put("tl-index", [id, ...idx].slice(0, 20));
+        return json({ id, count: items.length });
+      }
+      if (path === "/admin/tender-letters") {
+        const st = leadStore(env), idx = (await st.get("tl-index")) || [], out = [];
+        for (const id of idx.slice(0, 10)) { const L = await st.get("tl:" + id); if (L) out.push({ id, at: L.at, count: L.items.length, answers: L.answers || {}, note: L.note || "", answeredAt: L.answeredAt || "", titles: Object.fromEntries(L.items.map(x => [x.id, x.title])) }); }
+        return json({ letters: out });
+      }
       if (path === "/admin/email") {
         const L = body.lead || {};
         try {
