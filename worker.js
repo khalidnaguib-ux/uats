@@ -233,6 +233,14 @@ ${KB()}`, { type: "ARRAY", items: { type: "OBJECT", properties: { id: { type: "S
         const st = leadStore(env), idx = (await st.get("tl-index")) || []; await st.put("tl-index", [id, ...idx].slice(0, 20));
         return json({ id, count: items.length });
       }
+      if (path === "/admin/tender-letter-delete" || path === "/admin/tender-reply-delete") {
+        const st = leadStore(env), id = String(body.id || "").replace(/[^a-z0-9]/gi, ""), L = await st.get("tl:" + id);
+        if (!L) return json({ ok: true });
+        if (path === "/admin/tender-letter-delete") { await st.put("tl:" + id, null); await st.put("tl-index", ((await st.get("tl-index")) || []).filter(x => x !== id)); return json({ ok: true }); }
+        L.replies = (L.replies || []).filter(r => r.at !== body.at);
+        if (L.answeredAt === body.at || !L.replies.length) { const last = L.replies[L.replies.length - 1]; L.answers = last ? last.answers : {}; L.note = last ? last.note : ""; L.answeredAt = last ? last.at : ""; }
+        await st.put("tl:" + id, L); return json({ ok: true });
+      }
       if (path === "/admin/tender-letters") {
         const st = leadStore(env), idx = (await st.get("tl-index")) || [], out = [];
         for (const id of idx.slice(0, 10)) { const L = await st.get("tl:" + id); if (L) out.push({ id, at: L.at, count: L.items.length, answers: L.answers || {}, note: L.note || "", answeredAt: L.answeredAt || "", replies: L.replies || [], titles: Object.fromEntries(L.items.map(x => [x.id, x.title])) }); }
