@@ -62,6 +62,9 @@ li .d{color:var(--mu);font-size:14.5px}
 footer{text-align:center;color:var(--mu);font-size:12.5px;padding:0 20px 30px}
 [data-lang]{display:none}
 html[lang=en] [data-lang=en],html[lang=ar] [data-lang=ar]{display:revert}
+.mt{display:none}
+body.met .mt{display:block}
+body.met .fo{display:none}
 </style>
 </head>
 <body>
@@ -81,8 +84,10 @@ html[lang=en] [data-lang=en],html[lang=ar] [data-lang=ar]{display:revert}
  <p class="eyebrow">For <span class="to-en">Eng. Reda</span> · United ATS</p>
  <h1>Tender Radar: a working first version, and a question on subscriptions</h1>
  <p>Dear <span class="to-en">Eng. Reda</span>,</p>
- <p>I hope you and your family are well.</p>
- <p>Following the video I sent you, I have built a working first version of the Tender Radar for United ATS. Every morning it searches tender sources automatically, keeps only aviation notices that are still open, and scores each one against United ATS services (flight procedure design, eTOD, AIM, training and more), so the team sees only the tenders worth looking at.</p>
+ <p class="fo">I hope you and your family are well.</p>
+ <p class="mt">Thank you for your time today; it was a real pleasure to meet you.</p>
+ <p class="mt">As promised, here is the working first version of the Tender Radar for United ATS. Every morning it searches tender sources automatically, keeps only aviation notices that are still open, and scores each one against United ATS services (flight procedure design, eTOD, AIM, training and more), so your team sees only the tenders worth looking at, and the decision always stays with your team.</p>
+ <p class="fo">Following the video I sent you, I have built a working first version of the Tender Radar for United ATS. Every morning it searches tender sources automatically, keeps only aviation notices that are still open, and scores each one against United ATS services (flight procedure design, eTOD, AIM, training and more), so the team sees only the tenders worth looking at.</p>
  <p>I would like to share which sources it covers, and ask you about the ones it cannot reach without a subscription or a company login.</p>
 
  <h2>A. Sources the Radar searches <span class="tag free">Free</span></h2>
@@ -117,8 +122,10 @@ html[lang=en] [data-lang=en],html[lang=ar] [data-lang=ar]{display:revert}
  <p class="eyebrow">إلى <span class="to-ar">المهندس رضا</span> · يونايتد إيه تي إس</p>
  <h1>رادار المناقصات: نسخة أولى تعمل، واستفسار عن الاشتراكات</h1>
  <p><span class="to-ar">المهندس رضا</span> المحترم،</p>
- <p>أرجو أن تكونوا أنتم والأسرة بخير.</p>
- <p>بعد الفيديو الذي أرسلته لحضرتك، قمت ببناء نسخة أولى تعمل فعليًا من رادار المناقصات ليونايتد إيه تي إس. يبحث الرادار كل صباح تلقائيًا في مصادر المناقصات، ويبقي فقط إعلانات الطيران المفتوحة، ويقيّم مدى مطابقة كل منها لخدمات الشركة (تصميم إجراءات الطيران، بيانات التضاريس والعوائق eTOD، إدارة المعلومات الملاحية، التدريب وغيرها)، بحيث يرى الفريق المناقصات التي تستحق الاهتمام فقط.</p>
+ <p class="fo">أرجو أن تكونوا أنتم والأسرة بخير.</p>
+ <p class="mt">شكرًا جزيلًا على وقتك اليوم، وسعدت جدًا بالتعرف على حضرتك.</p>
+ <p class="mt">كما اتفقنا، هذه نسخة أولى تعمل فعليًا من رادار المناقصات ليونايتد إيه تي إس. يبحث الرادار كل صباح تلقائيًا في مصادر المناقصات، ويبقي فقط إعلانات الطيران المفتوحة، ويقيّم مدى مطابقة كل منها لخدمات الشركة (تصميم إجراءات الطيران، بيانات التضاريس والعوائق eTOD، إدارة المعلومات الملاحية، التدريب وغيرها)، بحيث يرى فريق حضرتك المناقصات التي تستحق الاهتمام فقط، ويبقى القرار دائمًا لفريقكم.</p>
+ <p class="fo">بعد الفيديو الذي أرسلته لحضرتك، قمت ببناء نسخة أولى تعمل فعليًا من رادار المناقصات ليونايتد إيه تي إس. يبحث الرادار كل صباح تلقائيًا في مصادر المناقصات، ويبقي فقط إعلانات الطيران المفتوحة، ويقيّم مدى مطابقة كل منها لخدمات الشركة (تصميم إجراءات الطيران، بيانات التضاريس والعوائق eTOD، إدارة المعلومات الملاحية، التدريب وغيرها)، بحيث يرى الفريق المناقصات التي تستحق الاهتمام فقط.</p>
  <p>وأود أن أطلع حضرتك على المصادر التي يغطيها، وأن أستفسر عن المصادر التي لا يمكنه الوصول إليها إلا باشتراك أو تسجيل دخول باسم الشركة.</p>
 
  <h2>أولًا: مصادر يبحث فيها الرادار <span class="tag free">مجانية</span></h2>
@@ -157,7 +164,7 @@ html[lang=en] [data-lang=en],html[lang=ar] [data-lang=ar]{display:revert}
 (function(){
  var h=document.documentElement,qs=new URLSearchParams(location.search),q=qs.get("lang"),saved=null,WHO=(qs.get("to")||"").slice(0,90),RID="";
  try{RID=localStorage.getItem("letter_rid")||"";if(!RID){RID=Math.random().toString(36).slice(2,10);localStorage.setItem("letter_rid",RID)}}catch(e){RID=Math.random().toString(36).slice(2,10)}
- if(WHO){RID=WHO.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g,"-").slice(0,30)+"-"+RID.slice(0,4);(function(){var p=WHO.split("|"),en=p[0].trim(),ar=(p[1]||qs.get("ar")||en).trim();WHO=en;document.querySelectorAll(".to-en").forEach(function(e){e.textContent=en});document.querySelectorAll(".to-ar").forEach(function(e){e.textContent=ar})})()}
+ if(WHO){RID=WHO.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g,"-").slice(0,30)+"-"+RID.slice(0,4);(function(){if(!/reda|رضا/i.test(WHO))document.body.classList.add("met");})();(function(){var p=WHO.split("|"),en=p[0].trim(),ar=(p[1]||qs.get("ar")||en).trim();WHO=en;document.querySelectorAll(".to-en").forEach(function(e){e.textContent=en});document.querySelectorAll(".to-ar").forEach(function(e){e.textContent=ar})})()}
  try{saved=localStorage.getItem("letter_lang")}catch(e){}
  var start=q||saved||((navigator.language||"").slice(0,2)==="ar"?"ar":"en");
  function set(l){h.lang=l;h.dir=l==="ar"?"rtl":"ltr";document.querySelectorAll(".sw button").forEach(function(b){b.classList.toggle("on",b.dataset.l===l)});try{localStorage.setItem("letter_lang",l)}catch(e){}window.scrollTo(0,0)}
