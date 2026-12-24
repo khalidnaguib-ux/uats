@@ -280,7 +280,7 @@ async function ask(text) {
  }
  typing(false); $("stat").textContent = "AI assistant · online";
  if (!reply) reply = isAr(text) ? "معلش، الخدمة مشغولة لحظة. ممكن تبعت رسالتك تاني؟" : "Sorry, the assistant is busy for a moment. Please send that again.";
- if (!reply.includes("·") && lastErr) reply += "\n· " + lastErr.slice(0, 120);
+ if (/debug/.test(location.search) && lastErr) reply += "\n· " + lastErr.slice(0, 120);
  if (live) { live.content = reply; } else msgs.push({ role: "assistant", content: reply, at: Date.now() });
  save(); render();
  busy = false; $("send").disabled = false;

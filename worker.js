@@ -76,7 +76,7 @@ async function pickModels(base, headers) {
       const rank = n => (/lite/i.test(n) ? 0 : 1) * 2 + (/preview/i.test(n) ? 1 : 0);
       names.sort((a, b) => rank(a) - rank(b) || b.localeCompare(a, undefined, { numeric: true }));
       const list = [...new Set([...MODELS.filter(m => names.includes(m)), ...names.slice(0, 8)])];
-      if (list.length) { cachedModels = list.slice(0, 8); return cachedModels; }
+      if (list.length) { cachedModels = [...new Set([...list.slice(0, 8), ...names.filter(n => /lite/i.test(n))])].slice(0, 12); return cachedModels; }
     }
   } catch (e) {}
   return MODELS;
@@ -232,6 +232,14 @@ WHO IS WRITING (find out naturally if unclear: buying, already an owner, or a br
 
 const RE_FAST = ["gemini-flash-lite-latest", "gemini-2.5-flash-lite", "gemini-flash-latest", "gemini-2.5-flash"];
 const NOTHINK = { thinkingConfig: { thinkingBudget: 0 } };
+// Every model has its own free allowance: quickest first, then every other usable model, so a used-up one is skipped.
+async function reModels(env) {
+  const base = "https://generativelanguage.googleapis.com/v1beta", headers = { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY };
+  const found = await pickModels(base, headers);
+  const all = [...new Set([...RE_FAST, ...found])];
+  const rank = n => (/lite/i.test(n) ? 0 : 2) + (/preview/i.test(n) ? 1 : 0);
+  return all.sort((a, b) => rank(a) - rank(b)).slice(0, 10);
+}
 async function reGen(env, model, payload, stream) {
   const base = "https://generativelanguage.googleapis.com/v1beta", headers = { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY };
   const url = `${base}/models/${model}:${stream ? "streamGenerateContent?alt=sse" : "generateContent"}`;
@@ -245,7 +253,7 @@ async function reGen(env, model, payload, stream) {
 }
 async function reJSON(env, prompt, schema) {
   const payload = { contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: schema, ...NOTHINK } };
-  for (const m of RE_FAST) {
+  for (const m of await reModels(env)) {
     const r = await reGen(env, m, payload, false);
     if (r.ok) { const d = await r.json(); return JSON.parse((d?.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("")); }
   }
@@ -296,7 +304,7 @@ async function reChat(env, body, json, cors) {
   const payload = { systemInstruction: { parts: [{ text: RE_RULES + (src ? `\n\nThis client opened the chat from the QR code "${src}".` : "") + "\n\nCOMPANY CONTENT (from the website, updated " + kb.at.slice(0, 10) + ")\n" + kb.text }] },
     contents, generationConfig: { temperature: 0.5, maxOutputTokens: 500, ...NOTHINK } };
   let busy = 0;
-  for (const model of (env.MODEL ? [env.MODEL] : RE_FAST)) {
+  for (const model of (env.MODEL ? [env.MODEL] : await reModels(env))) {
     const r = await reGen(env, model, payload, true);
     if (r.ok && r.body) return new Response(r.body, { headers: { ...cors, "Content-Type": "text/event-stream", "Cache-Control": "no-store", "X-Model": model } });
     if (r.status === 429 || r.status >= 500) busy++;
