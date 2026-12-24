@@ -176,7 +176,7 @@ async function saveLead(env, lead, messages) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const origin = request.headers.get("Origin") || "";
     const allowed = (env.ALLOWED_ORIGIN || "").split(",").map(s => s.trim()).filter(Boolean);
     const ok = allowed.includes(origin);
@@ -248,17 +248,20 @@ ${KB()}`, { type: "ARRAY", items: { type: "OBJECT", properties: { id: { type: "S
         if (!items.length) return json({ error: "add at least one question" }, 400);
         const Q = { title: String(body.title || "").slice(0, 160), intro: String(body.intro || "").slice(0, 2000), items, to: String(body.to || "").slice(0, 60), from: String(body.from || "Khalid Naguib").slice(0, 60), at: new Date().toISOString(), tr: null };
         const into = body.translate === "ar" ? "Arabic (Modern Standard)" : body.translate === "en" ? "English" : "";
-        if (into) {
+        const id = [...crypto.getRandomValues(new Uint8Array(6))].map(b => b.toString(36).padStart(2, "0")).join("").slice(0, 10);
+        const st = leadStore(env); Q.trPending = !!into; await st.put("ask:" + id, { id, ...Q }); await st.put("ask-index", [id, ...((await st.get("ask-index")) || [])].slice(0, 40));
+        // The translation runs after the reply, so creating the letter is instant; the page shows the switch once it is ready.
+        if (into) ctx.waitUntil((async () => {
+          let tr = null, err = "";
           try {
             const r = await gemJSON(env, `Translate this short letter into ${into}. Keep it natural and polite, keep names as they are, and do not add anything. Return the same structure.
 ${JSON.stringify({ title: Q.title, intro: Q.intro, items: items.map(x => ({ q: x.q, a: x.a, b: x.b })) })}`,
               { type: "OBJECT", properties: { title: { type: "STRING" }, intro: { type: "STRING" }, items: { type: "ARRAY", items: { type: "OBJECT", properties: { q: { type: "STRING" }, a: { type: "STRING" }, b: { type: "STRING" } }, required: ["q"] } } }, required: ["items"] });
-            Q.tr = { lang: body.translate, title: r.title || "", intro: r.intro || "", items: (r.items || []).map(x => ({ q: x.q || "", a: x.a || "", b: x.b || "" })) };
-          } catch (e) { Q.trError = String(e.message || e).slice(0, 120); }
-        }
-        const id = [...crypto.getRandomValues(new Uint8Array(6))].map(b => b.toString(36).padStart(2, "0")).join("").slice(0, 10);
-        const st = leadStore(env); await st.put("ask:" + id, { id, ...Q }); await st.put("ask-index", [id, ...((await st.get("ask-index")) || [])].slice(0, 40));
-        return json({ id, translated: !!Q.tr, trError: Q.trError || "" });
+            tr = { lang: body.translate, title: r.title || "", intro: r.intro || "", items: (r.items || []).map(x => ({ q: x.q || "", a: x.a || "", b: x.b || "" })) };
+          } catch (e) { err = String(e.message || e).slice(0, 120); }
+          const cur = await st.get("ask:" + id); if (cur) { cur.tr = tr; cur.trError = err; cur.trPending = false; await st.put("ask:" + id, cur); }
+        })());
+        return json({ id, translating: !!into });
       }
       if (path === "/admin/asks") {
         const st = leadStore(env), out = [];

@@ -129,7 +129,8 @@ html[lang=ar] .t h3{font-family:Cairo,sans-serif;font-size:17px}
  if(!ID){document.getElementById("list").innerHTML='<p class="wait">This link is incomplete. · الرابط غير مكتمل.</p>';return}
  fetch(API+"/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:ID})}).then(function(r){return r.json()}).then(function(d){if(!d.items)throw 0;Q=d;
   BASE=isAr(Q.title+Q.intro+(Q.items[0]||{}).q)?"ar":"en";if(Q.tr&&Q.tr.lang===BASE)Q.tr=null;
-  var want=qs.get("lang");L=(Q.tr&&want===Q.tr.lang)?want:BASE;if(!Q.tr)document.querySelector(".sw").classList.add("off");draw()})
+  var want=qs.get("lang");L=(Q.tr&&want===Q.tr.lang)?want:BASE;if(!Q.tr)document.querySelector(".sw").classList.add("off");draw();
+  if(Q.trPending){var n=0,poll=function(){fetch(API+"/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:ID})}).then(function(r){return r.json()}).then(function(d2){if(d2.tr&&d2.tr.lang!==BASE){Q.tr=d2.tr;document.querySelector(".sw").classList.remove("off");if(want===d2.tr.lang)L=want;draw()}else if(d2.trPending&&++n<12)setTimeout(poll,6000)}).catch(function(){})};setTimeout(poll,5000)}})
  .catch(function(){document.getElementById("list").innerHTML='<p class="wait">Could not load. Please open the link again later. · تعذّر التحميل.</p>'});
  document.getElementById("go").onclick=function(){var w=W[L],out=document.getElementById("out"),note=document.getElementById("note").value.trim(),go=this;
   var answers={};Object.keys(ANS).forEach(function(i){var it=Q.items[i],v=ANS[i];if(!v||!String(v).trim())return;if(it.type==="text")answers[i]=v;else{var P=pair(it,+i);answers[i]=v==="A"?(it.type==="custom"?(it.a||P[0]):W.en[it.type][0]):(it.type==="custom"?(it.b||P[1]):W.en[it.type][1])}});
