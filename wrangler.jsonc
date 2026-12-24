@@ -9,5 +9,7 @@
   },
   // Leads from the demo are kept here for the owner's private CRM.
   "durable_objects": { "bindings": [{ "name": "LEADS", "class_name": "LeadStore" }] },
+  // Every Monday 07:00 Cairo: the real-estate demo re-reads the website.
+  "triggers": { "crons": ["0 5 * * 1"] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LeadStore"] }]
 }

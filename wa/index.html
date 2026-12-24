@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#008069">
+<title>WhatsApp assistant · concept demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+ --g:#008069;--g2:#00A884;--out:light-dark(#D9FDD3,#005C4B);--in:light-dark(#FFFFFF,#202C33);--chat:light-dark(#EFEAE2,#0B141A);
+ --ink:light-dark(#111B21,#E9EDEF);--soft:light-dark(#667781,#8696A0);--bar:light-dark(#F0F2F5,#1F2C34);--card:light-dark(#FFFFFF,#111B21);
+ --line:light-dark(#E3E6E8,#2A3942);--bg:light-dark(#DCE3E8,#070B0E);--hot:#E5484D;--warm:#F5A524;--cold:#8696A0;--tick:#53BDEB}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Inter,'Noto Sans Arabic',system-ui,sans-serif;position:fixed;inset:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--g2);outline-offset:2px}
+[dir=rtl],.ar{font-family:'Noto Sans Arabic',Inter,sans-serif}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:40px}
+.side{display:none;width:330px}
+.side .tag{display:inline-block;background:var(--g);color:#fff;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600}
+.side h1{font-size:32px;line-height:1.15;margin:14px 0 12px;letter-spacing:-.3px}
+.side p{color:var(--soft);margin:0 0 12px}
+.side ol{color:var(--soft);padding-left:20px;margin:0 0 14px}.side li{margin-bottom:6px}
+.side small{color:var(--soft);font-size:12.5px}
+.phone{position:relative;width:100%;height:100%;display:flex;flex-direction:column;background:var(--chat);overflow:hidden}
+.sales{display:none}
+@media(min-width:760px){
+ .phone{width:390px;height:min(820px,calc(100vh - 40px));border-radius:42px;border:10px solid #0B0F12;box-shadow:0 30px 80px rgba(0,0,0,.3)}
+}
+@media(min-width:1180px){
+ .side{display:block;flex:none}
+ .sales.dock{display:flex;flex:none;width:380px;height:min(820px,calc(100vh - 40px));border-radius:22px;background:var(--card);box-shadow:0 20px 60px rgba(0,0,0,.18);flex-direction:column;overflow:hidden}
+ .tabs{display:none!important}
+}
+
+/* header */
+.hd{background:var(--g);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 10px 10px;display:flex;align-items:center;gap:10px;flex:none}
+@media (prefers-color-scheme:dark){.hd{background:#1F2C34}}
+.av{width:40px;height:40px;border-radius:50%;background:#fff;color:var(--g);display:grid;place-items:center;font-weight:700;font-size:15px;flex:none;letter-spacing:.5px}
+.hd .t{flex:1;line-height:1.2}.hd b{font-size:16.5px;font-weight:600}.hd small{display:block;font-size:12.5px;opacity:.85}
+.ib{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff}
+.ib:hover{background:rgba(255,255,255,.12)}
+.banner{background:#FFF4CE;color:#5B4A00;font-size:11.5px;text-align:center;padding:5px 10px;flex:none}
+@media (prefers-color-scheme:dark){.banner{background:#3B3214;color:#F3E2A0}}
+.tabs{display:flex;background:var(--g);flex:none}
+@media (prefers-color-scheme:dark){.tabs{background:#1F2C34}}
+.tabs button{flex:1;color:rgba(255,255,255,.75);padding:10px 0 9px;font-weight:600;font-size:14px;border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{color:#fff;border-color:#fff}
+.badge{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:10px;background:#fff;color:var(--g);font-size:11.5px;padding:0 6px;margin-inline-start:6px;vertical-align:1px}
+.badge:empty{display:none}
+
+/* chat */
+.view{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.msgs{flex:1;overflow-y:auto;padding:12px 12px 6px;display:flex;flex-direction:column;gap:3px;
+ background-image:radial-gradient(light-dark(rgba(0,0,0,.035),rgba(255,255,255,.025)) 1px,transparent 1.4px);background-size:18px 18px}
+.day{align-self:center;background:var(--bar);color:var(--soft);font-size:12px;padding:4px 10px;border-radius:8px;margin:4px 0 8px;box-shadow:0 1px 1px rgba(0,0,0,.06)}
+.note{align-self:center;background:light-dark(#FFEECD,#2A2410);color:light-dark(#54481A,#E6D9A8);font-size:12px;padding:5px 10px;border-radius:8px;margin:2px 0 6px;text-align:center;max-width:90%}
+.b .tx{unicode-bidi:plaintext;text-align:start}
+.b{max-width:84%;padding:6px 9px 7px;border-radius:9px;box-shadow:0 1px .5px rgba(0,0,0,.13);position:relative;white-space:pre-wrap;display:flow-root;word-wrap:break-word;animation:pop .16s ease-out}
+.b.in{align-self:flex-start;background:var(--in);border-top-left-radius:2px}
+.b.out{align-self:flex-end;background:var(--out);border-top-right-radius:2px}
+.b.cont{border-radius:9px}
+.b + .b.in:not(.cont),.b + .b.out:not(.cont){margin-top:6px}
+.meta{float:inline-end;font-size:11px;color:var(--soft);margin:6px 0 -3px 10px;display:inline-flex;gap:3px;align-items:center;white-space:nowrap}
+[dir=rtl] .meta{margin:6px 10px -3px 0}
+.meta svg{color:var(--tick)}
+@keyframes pop{from{transform:translateY(4px);opacity:0}}
+.typing{display:inline-flex;gap:4px;padding:4px 2px}.typing i{width:7px;height:7px;border-radius:50%;background:var(--soft);animation:bl 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes bl{0%,60%,100%{opacity:.25}30%{opacity:1}}
+.qr{display:flex;flex-direction:column;gap:3px;align-self:flex-start;width:min(84%,300px);margin-top:3px}
+.qr button{background:var(--in);color:#027EB5;font-weight:500;font-size:14.5px;padding:9px;border-radius:9px;box-shadow:0 1px .5px rgba(0,0,0,.13);text-align:center}
+@media (prefers-color-scheme:dark){.qr button{color:#53BDEB}}
+.qr button:hover{filter:brightness(.97)}
+.inp{display:flex;align-items:flex-end;gap:6px;padding:6px 8px calc(8px + env(safe-area-inset-bottom));background:transparent;flex:none}
+.field{flex:1;display:flex;align-items:flex-end;background:var(--in);border-radius:24px;padding:4px 6px 4px 14px;box-shadow:0 1px .5px rgba(0,0,0,.13)}
+textarea{flex:1;border:0;background:none;resize:none;font:inherit;color:var(--ink);padding:7px 0;max-height:110px;outline:none;line-height:1.35}
+.send{width:46px;height:46px;border-radius:50%;background:var(--g2);color:#fff;display:grid;place-items:center;flex:none}
+.send:disabled{opacity:.6}
+.toast{position:absolute;left:50%;top:118px;transform:translate(-50%,-20px);opacity:0;background:#111B21;color:#fff;font-size:13px;padding:9px 14px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);transition:.25s;z-index:20;pointer-events:none;width:max-content;max-width:88%;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* menu */
+.sheet{position:absolute;inset:0;background:rgba(0,0,0,.35);display:none;align-items:flex-end;z-index:30}
+.sheet.on{display:flex}
+.sheet .box{background:var(--card);width:100%;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:80%;overflow:auto}
+.sheet h3{margin:0 0 4px;font-size:16px}.sheet p{margin:0 0 12px;color:var(--soft);font-size:13px}
+.opt{display:flex;width:100%;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;background:var(--bar);margin-bottom:8px;text-align:start;font-size:14.5px}
+.opt.sel{outline:2px solid var(--g2)}
+.opt small{display:block;color:var(--soft);font-size:12px}
+
+/* sales view */
+.sales{flex-direction:column;flex:1;overflow:hidden;background:var(--card)}
+.sales.inphone{display:flex}
+.sh{padding:14px 16px 10px;border-bottom:1px solid var(--line);flex:none}
+.sh b{font-size:16px}.sh small{display:block;color:var(--soft);font-size:12.5px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 16px;flex:none}
+.kpi{background:var(--bar);border-radius:12px;padding:8px 10px}.kpi b{display:block;font-size:20px}.kpi span{font-size:12px;color:var(--soft)}
+.list{flex:1;overflow-y:auto;padding:4px 12px 12px}
+.empty{color:var(--soft);text-align:center;padding:36px 18px;font-size:14px}
+.lead{border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:10px;animation:pop .25s}
+.lead.fresh{box-shadow:0 0 0 2px var(--g2)}
+.lt{display:flex;align-items:center;gap:8px;margin-bottom:6px}.lt b{flex:1;font-size:15px}
+.sc{font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px;color:#fff;text-transform:uppercase;letter-spacing:.4px}
+.sc.hot{background:var(--hot)}.sc.warm{background:var(--warm);color:#3A2600}.sc.cold{background:var(--cold)}
+.route{display:inline-flex;align-items:center;gap:5px;background:light-dark(#E7F8F1,#103529);color:light-dark(#05614A,#7FE0C2);font-size:12.5px;font-weight:600;border-radius:8px;padding:3px 8px;margin-bottom:7px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px}.kv span{color:var(--soft)}
+.sum{font-size:13px;color:var(--soft);margin-top:7px;border-top:1px dashed var(--line);padding-top:6px}
+.src{font-size:12.5px;padding:8px 16px;border-top:1px solid var(--line);color:var(--soft);flex:none}
+.src .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}.src .row span{background:var(--bar);border-radius:8px;padding:2px 8px;color:var(--ink)}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 16px 12px;font-size:12px;color:var(--soft);flex:none}
+.foot button{color:var(--g2);font-weight:600;font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="stage">
+ <aside class="side">
+  <span class="tag">Concept demo</span>
+  <h1>A WhatsApp assistant for every buyer, owner and broker</h1>
+  <p>It answers from the developer's website, in Egyptian Arabic and English, and sends each lead to the right team with the details already collected.</p>
+  <ol>
+   <li>Ask about a project, in Arabic or English.</li>
+   <li>Say you want a villa or an office, give a budget, and ask for a site visit.</li>
+   <li>Watch the lead arrive on the right, scored and routed.</li>
+  </ol>
+  <small>Prepared by Khalid Naguib. Not an official LMD service and not connected to LMD systems. Prices and availability are never quoted.</small>
+ </aside>
+
+ <div class="phone" id="phone">
+  <header class="hd">
+   <div class="av" aria-hidden="true">LMD</div>
+   <div class="t"><b>LMD</b><small id="stat">AI assistant · online</small></div>
+   <button class="ib" id="menuBtn" aria-label="Demo options"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
+  </header>
+  <div class="tabs" role="tablist">
+   <button role="tab" aria-selected="true" id="tChat">Chat</button>
+   <button role="tab" aria-selected="false" id="tSales">Sales team<span class="badge" id="badge"></span></button>
+  </div>
+  <div class="banner">Concept demo by Khalid Naguib · not linked to LMD systems</div>
+
+  <div class="view" id="chatView">
+   <div class="msgs" id="msgs" aria-live="polite"></div>
+   <form class="inp" id="form">
+    <div class="field"><textarea id="q" rows="1" placeholder="Message" aria-label="Message" dir="auto"></textarea></div>
+    <button class="send" id="send" aria-label="Send"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10.2 15 12 3.4 13.8z"/></svg></button>
+   </form>
+  </div>
+  <div class="sales" id="salesIn"></div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="sheet" id="sheet">
+   <div class="box">
+    <h3>Demo options</h3>
+    <p>Each billboard, site hoarding, ad or brochure gets its own QR code, so the team sees which one brought the client.</p>
+    <div id="srcOpts"></div>
+    <button class="opt" id="reset"><span>↺</span><span>Start a new chat<small>Clears this chat; leads stay in the Sales team view</small></span></button>
+    <button class="opt" id="clearLeads"><span>🗑</span><span>Clear demo leads on this phone</span></button>
+    <button class="opt" id="closeSheet" style="justify-content:center;font-weight:600">Close</button>
+   </div>
+  </div>
+ </div>
+
+ <div class="sales dock" id="salesDock"></div>
+</div>
+
+<script>
+const WORKER = "https://uats.gangahoria.workers.dev";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const isAr = s => /[\u0600-\u06FF]/.test(s || "");
+const hhmm = d => new Date(d).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+
+const SOURCES = [
+ ["", "No QR code", "Client found the number on the website"],
+ ["Billboard · Ring Road", "Billboard · Ring Road", "QR on an outdoor billboard"],
+ ["Site hoarding · New Cairo", "Site hoarding · New Cairo", "QR on the construction site fence"],
+ ["Instagram ad · Mindset", "Instagram ad · Mindset", "QR / link in a paid social ad"],
+ ["Brochure · Sales center", "Brochure · Sales center", "QR printed in the project brochure"],
+];
+let src = new URLSearchParams(location.search).get("src") || LS.get("wa_src", "");
+let msgs = LS.get("wa_msgs", []);          // {role, content, at}
+let leads = LS.get("wa_leads", {});        // id -> lead
+let unseen = 0, busy = false;
+
+// ---------- chat rendering ----------
+const TICK = '<svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><path d="M11.07.65 4.9 6.81 2.33 4.24 1.27 5.3l3.63 3.63 7.23-7.23zM15.07.65 8.9 6.81l-.6-.6-1.06 1.06 1.66 1.66 7.23-7.23z"/></svg>';
+function bubble(m, i) {
+ const prev = msgs[i - 1], cont = prev && prev.role === m.role && !prev.note;
+ const d = document.createElement("div");
+ d.className = "b " + (m.role === "user" ? "out" : "in") + (cont ? " cont" : "");
+ const arCount = (m.content.match(/[\u0600-\u06FF]/g) || []).length, laCount = (m.content.match(/[A-Za-z]/g) || []).length;
+ d.dir = arCount > laCount ? "rtl" : "ltr";
+ const lines = esc(m.content).replace(/(\+?\d[\d ]{7,}\d|16295)/g, '<a href="tel:$1" style="color:inherit">$1</a>').split("\n");
+ const arL = m.content.split("\n").map(isAr);
+ d.innerHTML = lines.map((l, k) => `<div class="tx" dir="${arL[k] ? "rtl" : "ltr"}">${l || "&nbsp;"}</div>`).join("") +
+  `<span class="meta">${hhmm(m.at)}${m.role === "user" ? TICK : ""}</span>`;
+ return d;
+}
+function render() {
+ const box = $("msgs"); box.innerHTML = "";
+ const day = document.createElement("div"); day.className = "day"; day.textContent = "Today"; box.append(day);
+ const n = document.createElement("div"); n.className = "note";
+ n.textContent = "🔒 Demo chat. The assistant answers from the developer's public website and never quotes prices.";
+ box.append(n);
+ if (src) { const s = document.createElement("div"); s.className = "note"; s.textContent = "Opened from QR code: " + src; box.append(s); }
+ msgs.forEach((m, i) => box.append(bubble(m, i)));
+ if (msgs.length === 1 && msgs[0].role === "assistant") box.append(quick());
+ box.scrollTop = box.scrollHeight;
+}
+function quick() {
+ const w = document.createElement("div"); w.className = "qr";
+ [["🏙  Projects in Egypt", "What projects do you have in Egypt?"],
+  ["🌍  Dubai & Europe", "Tell me about your projects in Dubai and Europe"],
+  ["📍  Book a site visit", "I'd like to book a site visit"],
+  ["🔑  I'm an owner", "I'm already an owner and I have a question about my unit"],
+  ["🤝  I'm a broker", "I'm a broker and I want to register a client"],
+  ["🇪🇬  اتكلم عربي", "عايز أعرف مشروعاتكم في مصر"]].forEach(([l, q]) => {
+  const b = document.createElement("button"); b.textContent = l; b.dir = isAr(l) ? "rtl" : "ltr"; b.onclick = () => ask(q); w.append(b);
+ });
+ return w;
+}
+function welcome() {
+ msgs = [{ role: "assistant", at: Date.now(), content: "Welcome to LMD 👋 I'm the AI assistant. Ask me about any project in Egypt, Dubai or Europe, book a site visit, or follow up on your unit.\nأهلًا بيك في LMD، تقدر تكلمني عربي أو إنجليزي." }];
+ save(); render();
+}
+function save() { LS.set("wa_msgs", msgs.slice(-60)); }
+
+// ---------- sending ----------
+function typing(on) {
+ const box = $("msgs"), t = $("typingB");
+ if (on && !t) { const d = document.createElement("div"); d.className = "b in"; d.id = "typingB"; d.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>'; box.append(d); box.scrollTop = box.scrollHeight; }
+ if (!on && t) t.remove();
+ $("stat").textContent = on ? "typing…" : "AI assistant · online";
+}
+async function ask(text) {
+ text = String(text || "").trim(); if (!text || busy) return;
+ busy = true; $("send").disabled = true;
+ msgs.push({ role: "user", content: text, at: Date.now() }); save(); render();
+ await new Promise(r => setTimeout(r, 350)); typing(true);
+ let reply = "", lead = null;
+ for (let tryN = 0; tryN < 2 && !reply; tryN++) {
+  try {
+   const r = await fetch(WORKER + "/re/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ src, messages: msgs.map(m => ({ role: m.role, content: m.content })) }) });
+   const d = await r.json();
+   if (d.text) {
+    const all = [...d.text.matchAll(/@@LEAD\s*(\{.*\})/g)];
+    if (all.length) { try { lead = JSON.parse(all[all.length - 1][1]); } catch (e) {} }
+    reply = d.text.replace(/@@LEAD.*$/gm, "").replace(/\*\*/g, "").trim();
+   } else if (tryN === 0) await new Promise(r => setTimeout(r, 2500));
+  } catch (e) { if (tryN === 0) await new Promise(r => setTimeout(r, 2500)); }
+ }
+ typing(false);
+ if (!reply) reply = isAr(text) ? "معلش، الخدمة مشغولة لحظة. ممكن تبعت رسالتك تاني؟" : "Sorry, the assistant is busy for a moment. Please send that again.";
+ msgs.push({ role: "assistant", content: reply, at: Date.now() }); save(); render();
+ if (lead) gotLead(lead);
+ busy = false; $("send").disabled = false;
+}
+
+// ---------- leads ----------
+function chatId() { let c = LS.get("wa_chat", ""); if (!c) { c = Math.random().toString(36).slice(2, 10); LS.set("wa_chat", c); } return c; }
+function gotLead(l) {
+ if (!(l.name || l.phone || l.client_name)) return;
+ const id = chatId(), old = leads[id] || {}, wasNew = !leads[id];
+ const clean = Object.fromEntries(Object.entries(l).filter(([, v]) => v && String(v).trim()));
+ const nl = { ...old, ...clean, src, at: Date.now(), first: old.first || Date.now(), fresh: true };
+ const changed = JSON.stringify({ ...old, at: 0, fresh: 0 }) !== JSON.stringify({ ...nl, at: 0, fresh: 0 });
+ if (!changed) return;
+ leads[id] = nl; LS.set("wa_leads", leads);
+ try { fetch(WORKER + "/re/lead", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
+  body: JSON.stringify({ src, lead: l, messages: msgs.slice(-30).map(m => ({ role: m.role, content: m.content })) }) }).catch(() => {}); } catch (e) {}
+ if (!salesOpen()) { unseen++; $("badge").textContent = unseen; }
+ const sc = (nl.score || "warm").toUpperCase();
+ toast((wasNew ? "New lead → " : "Lead updated → ") + (nl.team || "Sales team") + " · " + sc);
+ renderSales();
+}
+let tt; function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => e.classList.remove("on"), 3200); }
+
+const ROLE = { buyer: "Buyer", owner: "Owner", broker: "Broker" };
+const FIELDS = [["phone", "Mobile"], ["project", "Project"], ["region", "Market"], ["unit", "Unit"], ["budget", "Budget"], ["payment", "Payment"], ["timeline", "Buying"], ["visit", "Visit"], ["request", "Request"], ["broker_company", "Broker co."], ["client_name", "Client"], ["client_phone", "Client mobile"], ["language", "Language"], ["src", "Came from"]];
+function salesHTML() {
+ const L = Object.values(leads).sort((a, b) => b.at - a.at);
+ const n = s => L.filter(x => (x.score || "warm").toLowerCase() === s).length;
+ const bySrc = {}; L.forEach(x => { const k = x.src || "No QR code"; bySrc[k] = (bySrc[k] || 0) + 1; });
+ return `<div class="sh"><b>Sales team view</b><small>What LMD's team would see, live, as each chat happens</small></div>
+ <div class="kpis"><div class="kpi"><b style="color:var(--hot)">${n("hot")}</b><span>Hot leads</span></div><div class="kpi"><b style="color:var(--warm)">${n("warm")}</b><span>Warm</span></div><div class="kpi"><b>${L.length}</b><span>All chats</span></div></div>
+ <div class="list">${L.length ? L.map(x => `<div class="lead${x.fresh ? " fresh" : ""}">
+  <div class="lt"><b dir="auto">${esc(x.name || x.client_name || "New contact")}</b><span class="sc ${esc((x.score || "warm").toLowerCase())}">${esc(x.score || "warm")}</span></div>
+  <div class="route">→ ${esc(x.team || "Sales team")} · ${esc(ROLE[(x.role || "").toLowerCase()] || "Client")}</div>
+  <div class="kv">${FIELDS.filter(([k]) => x[k]).map(([k, t]) => `<span>${t}</span><div dir="auto">${esc(x[k])}</div>`).join("")}</div>
+  ${x.summary ? `<div class="sum">${esc(x.summary)}</div>` : ""}
+  <div class="sum" style="border:0;padding-top:2px">First message ${hhmm(x.first)} · updated ${hhmm(x.at)}</div></div>`).join("")
+  : `<div class="empty">No leads yet.<br><br>Chat as a buyer: ask about a project, give a name and mobile number, a budget, and ask for a site visit. The lead appears here, scored and sent to the right team.</div>`}</div>
+ ${L.length ? `<div class="src">Which campaign brought them<div class="row">${Object.entries(bySrc).map(([k, v]) => `<span>${esc(k)}: ${v}</span>`).join("")}</div></div>` : ""}
+ <div class="foot"><span id="kbInfo">${kbLine}</span><button onclick="setTab('chat')" class="backBtn">Back to chat</button></div>`;
+}
+let kbLine = "Knowledge: developer's public website";
+function salesOpen() { return innerWidth >= 1180 || $("tSales").getAttribute("aria-selected") === "true"; }
+function renderSales() {
+ const h = salesHTML();
+ $("salesDock").innerHTML = h; $("salesIn").innerHTML = h;
+ $("salesDock").querySelectorAll(".backBtn").forEach(b => b.remove());
+ if (salesOpen()) setTimeout(() => { Object.values(leads).forEach(x => x.fresh = false); LS.set("wa_leads", leads); }, 2500);
+}
+function setTab(t) {
+ const s = t === "sales";
+ $("tChat").setAttribute("aria-selected", !s); $("tSales").setAttribute("aria-selected", s);
+ $("chatView").style.display = s ? "none" : "flex"; $("salesIn").classList.toggle("inphone", s);
+ if (s) { unseen = 0; $("badge").textContent = ""; renderSales(); }
+}
+$("tChat").onclick = () => setTab("chat"); $("tSales").onclick = () => setTab("sales");
+
+// ---------- menu ----------
+function sheetOpts() {
+ $("srcOpts").innerHTML = SOURCES.map(([v, l, d]) => `<button class="opt${v === src ? " sel" : ""}" data-v="${esc(v)}"><span>${v ? "▦" : "○"}</span><span>${esc(l)}<small>${esc(d)}</small></span></button>`).join("");
+ $("srcOpts").querySelectorAll("button").forEach(b => b.onclick = () => { src = b.dataset.v; LS.set("wa_src", src); LS.set("wa_chat", ""); welcome(); close(); toast(src ? "New chat, opened from: " + src : "New chat, no QR code"); });
+}
+const close = () => $("sheet").classList.remove("on");
+$("menuBtn").onclick = () => { sheetOpts(); $("sheet").classList.add("on"); };
+$("closeSheet").onclick = close; $("sheet").onclick = e => { if (e.target.id === "sheet") close(); };
+$("reset").onclick = () => { LS.set("wa_chat", ""); welcome(); close(); };
+$("clearLeads").onclick = () => { leads = {}; LS.set("wa_leads", leads); unseen = 0; $("badge").textContent = ""; renderSales(); close(); toast("Demo leads cleared"); };
+
+// ---------- input ----------
+const q = $("q");
+q.addEventListener("input", () => { q.style.height = "auto"; q.style.height = Math.min(q.scrollHeight, 110) + "px"; });
+q.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && innerWidth > 700) { e.preventDefault(); $("form").requestSubmit(); } });
+$("form").onsubmit = e => { e.preventDefault(); const t = q.value; q.value = ""; q.style.height = "auto"; ask(t); };
+
+// ---------- start ----------
+if (!msgs.length) welcome(); else render();
+renderSales();
+addEventListener("resize", renderSales);
+fetch(WORKER + "/re/info", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then(r => r.json()).then(d => {
+ if (d.at) { kbLine = "Knowledge: lmd.com.eg · updated " + new Date(d.at).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }); renderSales(); }
+}).catch(() => {});
+</script>
+</body>
+</html>
