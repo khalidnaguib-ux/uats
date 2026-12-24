@@ -228,13 +228,29 @@ WHO IS WRITING (find out naturally if unclear: buying, already an owner, or a br
 - OWNER (already bought): ask project, unit number, name and mobile. For construction progress, installments or handover dates say that in the live service you would read their unit from LMD's system; in this demo you pass the request to customer service, who reply on WhatsApp. For maintenance, collect a short description and pass it to facilities management.
 - BROKER: ask broker name, company, their client's name and mobile, and the project; confirm the client is registered under the broker so LMD knows who brought whom. Availability questions go to the broker desk.
 - If they ask for a person, or you cannot help, say a team member will take over shortly.
-LEAD LINE (never mention it)
-- Whenever you know at least a name or a phone number, add on a NEW LAST LINE exactly: @@LEAD {"role":"buyer|owner|broker","name":"","phone":"","project":"","region":"Egypt|Dubai|Europe|","unit":"","budget":"","payment":"cash|installments|","timeline":"","visit":"","request":"","broker_company":"","client_name":"","client_phone":"","score":"hot|warm|cold","team":"","summary":"","language":"Arabic|English"}
-- Fill only what the client said (empty string otherwise). Repeat the line, updated, whenever new details arrive.
-- score: hot = visit requested, or budget and a buying time within 3 months; warm = real interest with some details; cold = only browsing. Owners and brokers: warm.
-- team: "Egypt sales", "Dubai sales", "Europe sales", "Customer service", "Facilities management" or "Broker desk".
-- summary: one short English sentence for the team.`;
+- Never write JSON or any hidden line; just reply to the client.`;
 
+const RE_FAST = ["gemini-flash-lite-latest", "gemini-2.5-flash-lite", "gemini-flash-latest", "gemini-2.5-flash"];
+const NOTHINK = { thinkingConfig: { thinkingBudget: 0 } };
+async function reGen(env, model, payload, stream) {
+  const base = "https://generativelanguage.googleapis.com/v1beta", headers = { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY };
+  const url = `${base}/models/${model}:${stream ? "streamGenerateContent?alt=sse" : "generateContent"}`;
+  let r = await fetch(url, { method: "POST", headers, body: JSON.stringify(payload) });
+  if (r.status === 400) { // some models refuse "no thinking": try once without it
+    const t = await r.text();
+    if (/thinking/i.test(t)) { const p = JSON.parse(JSON.stringify(payload)); delete p.generationConfig.thinkingConfig; r = await fetch(url, { method: "POST", headers, body: JSON.stringify(p) }); }
+    else return new Response(t, { status: 400 });
+  }
+  return r;
+}
+async function reJSON(env, prompt, schema) {
+  const payload = { contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: schema, ...NOTHINK } };
+  for (const m of RE_FAST) {
+    const r = await reGen(env, m, payload, false);
+    if (r.ok) { const d = await r.json(); return JSON.parse((d?.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("")); }
+  }
+  throw new Error("busy");
+}
 async function reKB(env) { return (await leadStore(env).get("re-kb")) || { text: RE_BASE_KB, at: "2026-12-24T10:00:00Z", from: "built-in" }; }
 
 const reText = html => html.replace(/<script(?![^>]*(application\/json|__NEXT_DATA__))[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ")
@@ -263,39 +279,27 @@ ${raw.slice(0, 40000)}`, { type: "OBJECT", properties: { knowledge: { type: "STR
   } catch (e) { await st.put("re-kb-last", { at: new Date().toISOString(), ok: false, why: String(e.message || e).slice(0, 120) }); return { ok: false, why: String(e.message || e) }; }
 }
 
-async function reExtract(env, contents) {
-  const convo = contents.map(c => (c.role === "user" ? "Client: " : "Assistant: ") + c.parts[0].text).join("\n");
+async function reExtract(env, messages) {
+  const convo = (Array.isArray(messages) ? messages : []).slice(-24).map(m => (m.role === "user" ? "Client: " : "Assistant: ") + String(m.content || "").slice(0, 800)).join("\n");
   try {
-    return await gemJSON(env, "From this WhatsApp chat with a real estate developer's assistant, extract the lead for the team. Empty strings for anything not stated. score: hot = visit requested or budget and buying within 3 months; warm = real interest; cold = browsing. team: Egypt sales, Dubai sales, Europe sales, Customer service, Facilities management or Broker desk. summary: one English sentence.\n\n" + convo,
+    return await reJSON(env, "From this WhatsApp chat with a real estate developer's assistant, extract the lead for the team. Empty strings for anything not stated. score: hot = visit requested or budget and buying within 3 months; warm = real interest; cold = browsing. team: Egypt sales, Dubai sales, Europe sales, Customer service, Facilities management or Broker desk. summary: one English sentence.\n\n" + convo,
       { type: "OBJECT", properties: Object.fromEntries(["role", "name", "phone", "project", "region", "unit", "budget", "payment", "timeline", "visit", "request", "broker_company", "client_name", "client_phone", "score", "team", "summary", "language"].map(k => [k, { type: "STRING" }])), required: ["name", "phone", "score", "team", "summary"] });
   } catch (e) { return null; }
 }
 
-async function reChat(env, body, json) {
+async function reChat(env, body, json, cors) {
   const list = Array.isArray(body?.messages) ? body.messages.slice(-20) : [];
   const contents = list.filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
     .map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content.slice(0, 1500) }] }));
   if (!contents.length || contents[contents.length - 1].role !== "user") return json({ error: "no question" }, 400);
-  const kb = await reKB(env);
-  const src = String(body.src || "").slice(0, 40);
-  const payload = { systemInstruction: { parts: [{ text: RE_RULES + (src ? `\n\nThis client opened the chat from the QR code "${src}".` : "") + "\n\nCOMPANY CONTENT (from the website, updated " + kb.at.slice(0, 10) + ")\n" + kb.text }] }, contents, generationConfig: { temperature: 0.5, maxOutputTokens: 900 } };
-  const base = "https://generativelanguage.googleapis.com/v1beta", headers = { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY };
+  const kb = await reKB(env), src = String(body.src || "").slice(0, 40);
+  const payload = { systemInstruction: { parts: [{ text: RE_RULES + (src ? `\n\nThis client opened the chat from the QR code "${src}".` : "") + "\n\nCOMPANY CONTENT (from the website, updated " + kb.at.slice(0, 10) + ")\n" + kb.text }] },
+    contents, generationConfig: { temperature: 0.5, maxOutputTokens: 500, ...NOTHINK } };
   let busy = 0;
-  for (const model of (env.MODEL ? [env.MODEL] : await pickModels(base, headers))) {
-    for (let a = 0; a < 2; a++) {
-      const r = await fetch(`${base}/models/${model}:generateContent`, { method: "POST", headers, body: JSON.stringify(payload) });
-      if (r.ok) {
-        const d = await r.json(); let text = (d?.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim();
-        if (!text) break;
-        if (!text.includes("@@LEAD") && CONTACT.test(contents.filter(c => c.role === "user").map(c => c.parts[0].text).join("\n"))) {
-          const lead = await reExtract(env, [...contents, { role: "model", parts: [{ text }] }]); if (lead && (lead.name || lead.phone)) text += "\n@@LEAD " + JSON.stringify(lead);
-        }
-        return json({ text });
-      }
-      if (r.status === 503 || r.status === 500) { if (a === 0) { await new Promise(res => setTimeout(res, 1200)); continue; } busy++; break; }
-      if (r.status === 429) { busy++; break; }
-      break;
-    }
+  for (const model of (env.MODEL ? [env.MODEL] : RE_FAST)) {
+    const r = await reGen(env, model, payload, true);
+    if (r.ok && r.body) return new Response(r.body, { headers: { ...cors, "Content-Type": "text/event-stream", "Cache-Control": "no-store", "X-Model": model } });
+    if (r.status === 429 || r.status >= 500) busy++;
   }
   return json({ error: busy ? "busy" : "ai error" }, busy ? 429 : 502);
 }
@@ -335,7 +339,8 @@ export default {
 
     const path = new URL(request.url).pathname;
     if (path === "/lead") return json(await saveLead(env, body.lead || {}, body.messages));
-    if (path === "/re/chat") return reChat(env, body, json);
+    if (path === "/re/chat") return reChat(env, body, json, cors);
+    if (path === "/re/extract") { const lead = await reExtract(env, body.messages); return json({ lead: lead && (lead.name || lead.phone || lead.client_name) ? lead : null }); }
     if (path === "/re/lead") return json(await reSaveLead(env, body));
     if (path === "/re/info") { const kb = await reKB(env); return json({ at: kb.at, from: kb.from, added: kb.added || [] }); }
     // Question letter (any subject): the page reads it by id and sends answers back.

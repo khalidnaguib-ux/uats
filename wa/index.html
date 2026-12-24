@@ -240,29 +240,46 @@ function typing(on) {
  if (!on && t) t.remove();
  $("stat").textContent = on ? "typing…" : "AI assistant · online";
 }
+const CONTACT = /\d{7,}|\d[\d\s-]{8,}\d|[\w.+-]+@[\w-]+\.\w|اسمي|my name|i'?m [a-z]+ [a-z]+/i;
+async function streamReply(onText) {
+ const r = await fetch(WORKER + "/re/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ src, messages: msgs.map(m => ({ role: m.role, content: m.content })) }) });
+ if (!r.ok || !(r.headers.get("Content-Type") || "").includes("event-stream")) throw new Error("busy");
+ const rd = r.body.getReader(), dec = new TextDecoder(); let buf = "", text = "";
+ for (;;) {
+  const { value, done } = await rd.read(); if (done) break;
+  buf += dec.decode(value, { stream: true });
+  let i; while ((i = buf.indexOf("\n")) >= 0) {
+   const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+   if (!line.startsWith("data:")) continue;
+   try { const d = JSON.parse(line.slice(5)); text += (d?.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join(""); onText(text); } catch (e) {}
+  }
+ }
+ return text.replace(/\*\*/g, "").trim();
+}
 async function ask(text) {
  text = String(text || "").trim(); if (!text || busy) return;
  busy = true; $("send").disabled = true;
- msgs.push({ role: "user", content: text, at: Date.now() }); save(); render();
- await new Promise(r => setTimeout(r, 350)); typing(true);
- let reply = "", lead = null;
+ msgs.push({ role: "user", content: text, at: Date.now() }); save(); render(); typing(true);
+ let reply = "", live = null;
+ const show = t => {
+  t = t.replace(/\*\*/g, ""); if (!t.trim()) return;
+  if (!live) { typing(false); $("stat").textContent = "typing…"; live = { role: "assistant", content: t, at: Date.now() }; msgs.push(live); render(); }
+  live.content = t; const el = $("msgs").lastElementChild; const nb = bubble(live, msgs.length - 1); el.replaceWith(nb); $("msgs").scrollTop = $("msgs").scrollHeight;
+ };
  for (let tryN = 0; tryN < 2 && !reply; tryN++) {
-  try {
-   const r = await fetch(WORKER + "/re/chat", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ src, messages: msgs.map(m => ({ role: m.role, content: m.content })) }) });
-   const d = await r.json();
-   if (d.text) {
-    const all = [...d.text.matchAll(/@@LEAD\s*(\{.*\})/g)];
-    if (all.length) { try { lead = JSON.parse(all[all.length - 1][1]); } catch (e) {} }
-    reply = d.text.replace(/@@LEAD.*$/gm, "").replace(/\*\*/g, "").trim();
-   } else if (tryN === 0) await new Promise(r => setTimeout(r, 2500));
-  } catch (e) { if (tryN === 0) await new Promise(r => setTimeout(r, 2500)); }
+  try { reply = await streamReply(show); } catch (e) { if (tryN === 0 && !live) await new Promise(r => setTimeout(r, 1500)); }
  }
- typing(false);
+ typing(false); $("stat").textContent = "AI assistant · online";
  if (!reply) reply = isAr(text) ? "معلش، الخدمة مشغولة لحظة. ممكن تبعت رسالتك تاني؟" : "Sorry, the assistant is busy for a moment. Please send that again.";
- msgs.push({ role: "assistant", content: reply, at: Date.now() }); save(); render();
- if (lead) gotLead(lead);
+ if (live) { live.content = reply; } else msgs.push({ role: "assistant", content: reply, at: Date.now() });
+ save(); render();
  busy = false; $("send").disabled = false;
+ // The lead is worked out separately, in the background, so the reply never waits for it.
+ if (leads[chatId()] || msgs.some(m => m.role === "user" && CONTACT.test(m.content))) {
+  fetch(WORKER + "/re/extract", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: msgs.slice(-24).map(m => ({ role: m.role, content: m.content })) }) })
+   .then(r => r.json()).then(d => { if (d.lead) gotLead(d.lead); }).catch(() => {});
+ }
 }
 
 // ---------- leads ----------
