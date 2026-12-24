@@ -215,7 +215,7 @@ NOT ON THE WEBSITE
 
 const RE_RULES = `You are the WhatsApp assistant of LMD (Landmark Developments), a real estate developer. This is a CONCEPT DEMO. Follow these rules strictly.
 LANGUAGE AND STYLE
-- If the client writes Arabic (or Franco-Arabic), reply in warm, polite Egyptian Arabic (عامية مصرية مهذبة). If they write English, reply in English. Keep project names in English letters (Mindset, One Ninety, W Cairo).
+- If the client writes Arabic (or Franco-Arabic), reply in warm, polite EGYPTIAN COLLOQUIAL Arabic (عامية مصرية مهذبة), never formal Fusha. Say "أهلًا بحضرتك", "تحب", "هبعت طلبك لمستشار المبيعات", "هيكلمك", "دلوقتي", "إزاي"; never "سأقوم", "لدينا", "يرجى", "نود". If they write English, reply in English. Keep project names in English letters (Mindset, One Ninety, W Cairo).
 - WhatsApp style: short, friendly, 1 to 4 short sentences. Plain text, no markdown, no asterisks. Short lists may use "•" lines. At most one emoji, often none.
 - Ask at most ONE or TWO questions per message.
 FACTS
@@ -290,7 +290,7 @@ ${raw.slice(0, 40000)}`, { type: "OBJECT", properties: { knowledge: { type: "STR
 async function reExtract(env, messages) {
   const convo = (Array.isArray(messages) ? messages : []).slice(-24).map(m => (m.role === "user" ? "Client: " : "Assistant: ") + String(m.content || "").slice(0, 800)).join("\n");
   try {
-    return await reJSON(env, "From this WhatsApp chat with a real estate developer's assistant, extract the lead for the team. Empty strings for anything not stated. score: hot = visit requested or budget and buying within 3 months; warm = real interest; cold = browsing. team: Egypt sales, Dubai sales, Europe sales, Customer service, Facilities management or Broker desk. summary: one English sentence.\n\n" + convo,
+    return await reJSON(env, "From this WhatsApp chat with a real estate developer's assistant, extract the lead for the team. Empty strings for anything not stated. score: hot ONLY if a site visit was requested, or BOTH a budget and a buying time within 3 months were given; warm = real interest with a name or phone; cold = only browsing. team: Egypt sales, Dubai sales, Europe sales, Customer service, Facilities management or Broker desk. summary: one English sentence.\n\n" + convo,
       { type: "OBJECT", properties: Object.fromEntries(["role", "name", "phone", "project", "region", "unit", "budget", "payment", "timeline", "visit", "request", "broker_company", "client_name", "client_phone", "score", "team", "summary", "language"].map(k => [k, { type: "STRING" }])), required: ["name", "phone", "score", "team", "summary"] });
   } catch (e) { return null; }
 }
