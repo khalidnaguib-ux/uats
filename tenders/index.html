@@ -97,7 +97,7 @@ html[lang=ar] .t h3{font-family:Cairo,sans-serif;font-size:17px}
 </article></main>
 <script>
 (function(){
- var h=document.documentElement,qs=new URLSearchParams(location.search),q=qs.get("lang"),saved=null,API="https://uats.gangahoria.workers.dev",ID=(qs.get("id")||"").replace(/[^a-z0-9]/gi,""),ITEMS=[],ANS={},WHO=(qs.get("to")||"").slice(0,60);if(WHO)document.querySelectorAll(".to-en,.to-ar").forEach(function(e){e.textContent=WHO});
+ var h=document.documentElement,qs=new URLSearchParams(location.search),q=qs.get("lang"),saved=null,API="https://uats.gangahoria.workers.dev",ID=(qs.get("id")||"").replace(/[^a-z0-9]/gi,""),ITEMS=[],ANS={},WHO=(qs.get("to")||"").slice(0,90);if(WHO)(function(){var p=WHO.split("|"),en=p[0].trim(),ar=(p[1]||qs.get("ar")||en).trim();WHO=en;document.querySelectorAll(".to-en").forEach(function(e){e.textContent=en});document.querySelectorAll(".to-ar").forEach(function(e){e.textContent=ar})})();
  try{saved=localStorage.getItem("letter_lang")}catch(e){}
  var start=q||saved||((navigator.language||"").slice(0,2)==="ar"?"ar":"en");
  function esc(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}

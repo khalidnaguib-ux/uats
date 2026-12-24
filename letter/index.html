@@ -155,9 +155,9 @@ html[lang=en] [data-lang=en],html[lang=ar] [data-lang=ar]{display:revert}
 
 <script>
 (function(){
- var h=document.documentElement,qs=new URLSearchParams(location.search),q=qs.get("lang"),saved=null,WHO=(qs.get("to")||"").slice(0,60),RID="";
+ var h=document.documentElement,qs=new URLSearchParams(location.search),q=qs.get("lang"),saved=null,WHO=(qs.get("to")||"").slice(0,90),RID="";
  try{RID=localStorage.getItem("letter_rid")||"";if(!RID){RID=Math.random().toString(36).slice(2,10);localStorage.setItem("letter_rid",RID)}}catch(e){RID=Math.random().toString(36).slice(2,10)}
- if(WHO){RID=WHO.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g,"-").slice(0,30)+"-"+RID.slice(0,4);document.querySelectorAll(".to-en,.to-ar").forEach(function(e){e.textContent=WHO})}
+ if(WHO){RID=WHO.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g,"-").slice(0,30)+"-"+RID.slice(0,4);(function(){var p=WHO.split("|"),en=p[0].trim(),ar=(p[1]||qs.get("ar")||en).trim();WHO=en;document.querySelectorAll(".to-en").forEach(function(e){e.textContent=en});document.querySelectorAll(".to-ar").forEach(function(e){e.textContent=ar})})()}
  try{saved=localStorage.getItem("letter_lang")}catch(e){}
  var start=q||saved||((navigator.language||"").slice(0,2)==="ar"?"ar":"en");
  function set(l){h.lang=l;h.dir=l==="ar"?"rtl":"ltr";document.querySelectorAll(".sw button").forEach(function(b){b.classList.toggle("on",b.dataset.l===l)});try{localStorage.setItem("letter_lang",l)}catch(e){}window.scrollTo(0,0)}
