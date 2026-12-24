@@ -241,13 +241,19 @@ function typing(on) {
  $("stat").textContent = on ? "typing…" : "AI assistant · online";
 }
 const CONTACT = /\d{7,}|\d[\d\s-]{8,}\d|[\w.+-]+@[\w-]+\.\w|اسمي|my name|i'?m [a-z]+ [a-z]+/i;
+let lastErr = "";
 async function streamReply(onText) {
- const r = await fetch(WORKER + "/re/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+ const ac = new AbortController(); let timer = setTimeout(() => ac.abort(), 20000); // no answer start in 20 s: stop and retry
+ try {
+ const t0 = Date.now();
+ const r = await fetch(WORKER + "/re/chat", { method: "POST", headers: { "Content-Type": "application/json" }, signal: ac.signal,
   body: JSON.stringify({ src, messages: msgs.map(m => ({ role: m.role, content: m.content })) }) });
- if (!r.ok || !(r.headers.get("Content-Type") || "").includes("event-stream")) throw new Error("busy");
+ if (!r.ok || !(r.headers.get("Content-Type") || "").includes("event-stream")) { lastErr = "s" + r.status + " " + (await r.text()).slice(0, 80); throw new Error("busy"); }
+ lastErr = "h" + (Date.now() - t0);
  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = "", text = "";
  for (;;) {
   const { value, done } = await rd.read(); if (done) break;
+  clearTimeout(timer); timer = setTimeout(() => ac.abort(), 15000);
   buf += dec.decode(value, { stream: true });
   let i; while ((i = buf.indexOf("\n")) >= 0) {
    const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
@@ -255,7 +261,9 @@ async function streamReply(onText) {
    try { const d = JSON.parse(line.slice(5)); text += (d?.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join(""); onText(text); } catch (e) {}
   }
  }
+ if (!text.trim()) lastErr += " empty:" + buf.slice(0, 80);
  return text.replace(/\*\*/g, "").trim();
+ } catch (e) { if (!/^s\d/.test(lastErr)) lastErr += " " + (e.name || e.message); throw e; } finally { clearTimeout(timer); }
 }
 async function ask(text) {
  text = String(text || "").trim(); if (!text || busy) return;
@@ -272,6 +280,7 @@ async function ask(text) {
  }
  typing(false); $("stat").textContent = "AI assistant · online";
  if (!reply) reply = isAr(text) ? "معلش، الخدمة مشغولة لحظة. ممكن تبعت رسالتك تاني؟" : "Sorry, the assistant is busy for a moment. Please send that again.";
+ if (!reply.includes("·") && lastErr) reply += "\n· " + lastErr.slice(0, 120);
  if (live) { live.content = reply; } else msgs.push({ role: "assistant", content: reply, at: Date.now() });
  save(); render();
  busy = false; $("send").disabled = false;
