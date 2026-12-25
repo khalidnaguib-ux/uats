@@ -160,8 +160,8 @@ textarea{flex:1;border:0;background:none;resize:none;font:inherit;color:var(--in
     <h3>Demo options</h3>
     <p>Each billboard, site hoarding, ad or brochure gets its own QR code, so the team sees which one brought the client.</p>
     <div id="srcOpts"></div>
-    <button class="opt" id="reset"><span>↺</span><span>Start a new chat<small>Clears this chat; leads stay in the Sales team view</small></span></button>
-    <button class="opt" id="clearLeads"><span>🗑</span><span>Clear demo leads on this phone</span></button>
+    <button class="opt" id="reset"><span>↺</span><span>Start a new chat<small>Same client comes back: the assistant greets them by name and the lead stays one</small></span></button>
+    <button class="opt" id="clearLeads"><span>🗑</span><span>New client: clear demo leads<small>Forgets the client on this phone, to try as someone else</small></span></button>
     <button class="opt" id="closeSheet" style="justify-content:center;font-weight:600">Close</button>
    </div>
   </div>
@@ -188,6 +188,12 @@ const SOURCES = [
 let src = new URLSearchParams(location.search).get("src") || LS.get("wa_src", "");
 let msgs = LS.get("wa_msgs", []);          // {role, content, at}
 let leads = LS.get("wa_leads", {});        // id -> lead
+let me = LS.get("wa_me", {});              // the client on this phone (on real WhatsApp the number is always known)
+// Same person = same mobile number (last 10 digits, so 0123… and +20 123… match).
+const pkey = p => String(p || "").replace(/\D/g, "").slice(-10);
+(function dedupe() { const by = {}, out = {}; Object.entries(leads).sort((a, b) => a[1].first - b[1].first).forEach(([id, x]) => {
+  const k = pkey(x.phone); if (k.length >= 7 && by[k]) { const o = out[by[k]]; out[by[k]] = { ...o, ...x, first: o.first, at: Math.max(o.at, x.at), chats: (o.chats || 1) + 1 }; }
+  else { out[id] = x; if (k.length >= 7) by[k] = id; } }); leads = out; LS.set("wa_leads", leads); })();
 let unseen = 0, busy = false;
 
 // ---------- chat rendering ----------
@@ -228,6 +234,12 @@ function quick() {
  return w;
 }
 function welcome() {
+ if (me.name || me.phone) {
+  const ar = isAr(me.name || "") || me.language === "Arabic";
+  msgs = [{ role: "assistant", at: Date.now(), content: ar ? `أهلًا ${me.name ? "يا " + me.name.split(" ")[0] + " " : ""}👋 مبسوطين إنك بتكلمنا تاني.${me.project ? "\nنكمل كلامنا عن " + me.project + "؟ ولا في حاجة تانية أقدر أساعد فيها؟" : "\nأقدر أساعد في إيه النهارده؟"}`
+   : `Welcome back${me.name ? ", " + me.name.split(" ")[0] : ""} 👋${me.project ? "\nStill interested in " + me.project + ", or is there something else I can help with?" : "\nHow can I help you today?"}` }];
+  save(); render(); return;
+ }
  msgs = [{ role: "assistant", at: Date.now(), content: "Welcome to LMD 👋 I'm the AI assistant. Ask me about any project in Egypt, Dubai or Europe, book a site visit, or follow up on your unit.\nأهلًا بيك في LMD، تقدر تكلمني عربي أو إنجليزي." }];
  save(); render();
 }
@@ -247,7 +259,7 @@ async function streamReply(onText) {
  try {
  const t0 = Date.now();
  const r = await fetch(WORKER + "/re/chat", { method: "POST", headers: { "Content-Type": "application/json" }, signal: ac.signal,
-  body: JSON.stringify({ src, messages: msgs.map(m => ({ role: m.role, content: m.content })) }) });
+  body: JSON.stringify({ src, known: (me.name || me.phone) ? me : null, messages: msgs.map(m => ({ role: m.role, content: m.content })) }) });
  if (!r.ok || !(r.headers.get("Content-Type") || "").includes("event-stream")) { lastErr = "s" + r.status + " " + (await r.text()).slice(0, 80); throw new Error("busy"); }
  lastErr = "h" + (Date.now() - t0);
  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = "", text = "";
@@ -285,7 +297,7 @@ async function ask(text) {
  save(); render();
  busy = false; $("send").disabled = false;
  // The lead is worked out separately, in the background, so the reply never waits for it.
- if (leads[chatId()] || msgs.some(m => m.role === "user" && CONTACT.test(m.content))) {
+ if (me.name || me.phone || leads[chatId()] || msgs.some(m => m.role === "user" && CONTACT.test(m.content))) {
   fetch(WORKER + "/re/extract", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: msgs.slice(-24).map(m => ({ role: m.role, content: m.content })) }) })
    .then(r => r.json()).then(d => { if (d.lead) gotLead(d.lead); }).catch(() => {});
  }
@@ -293,11 +305,20 @@ async function ask(text) {
 
 // ---------- leads ----------
 function chatId() { let c = LS.get("wa_chat", ""); if (!c) { c = Math.random().toString(36).slice(2, 10); LS.set("wa_chat", c); } return c; }
+// Which lead this chat belongs to: a known person (same mobile) keeps one lead across chats.
+function leadId(l) {
+ const al = LS.get("wa_alias", {}), c = chatId(), k = pkey(l.phone || me.phone);
+ if (k.length >= 7) { const hit = Object.keys(leads).find(id => pkey(leads[id].phone) === k); if (hit) { al[c] = hit; LS.set("wa_alias", al); return hit; } }
+ return al[c] || c;
+}
 function gotLead(l) {
  if (!(l.name || l.phone || l.client_name)) return;
- const id = chatId(), old = leads[id] || {}, wasNew = !leads[id];
+ if ((l.role || "").toLowerCase() !== "broker") { if (!l.name && me.name) l.name = me.name; if (!l.phone && me.phone) l.phone = me.phone; }
+ const id = leadId(l), old = leads[id] || {}, wasNew = !leads[id];
+ if (old.chat !== chatId() && old.first) l = { ...l, chats: (old.chats || 1) + (old.chat ? 1 : 0) };
  const clean = Object.fromEntries(Object.entries(l).filter(([, v]) => v && String(v).trim()));
- const nl = { ...old, ...clean, src, at: Date.now(), first: old.first || Date.now(), fresh: true };
+ const nl = { ...old, ...clean, src: src || old.src, chat: chatId(), at: Date.now(), first: old.first || Date.now(), fresh: true };
+ if ((nl.role || "").toLowerCase() !== "broker" && (nl.name || nl.phone)) { me = { name: nl.name || "", phone: nl.phone || "", project: nl.project || "", request: nl.request || "", language: nl.language || "" }; LS.set("wa_me", me); }
  const changed = JSON.stringify({ ...old, at: 0, fresh: 0 }) !== JSON.stringify({ ...nl, at: 0, fresh: 0 });
  if (!changed) return;
  leads[id] = nl; LS.set("wa_leads", leads);
@@ -321,9 +342,9 @@ function salesHTML() {
  <div class="list">${L.length ? L.map(x => `<div class="lead${x.fresh ? " fresh" : ""}">
   <div class="lt"><b dir="auto">${esc(x.name || x.client_name || "New contact")}</b><span class="sc ${esc((x.score || "warm").toLowerCase())}">${esc(x.score || "warm")}</span></div>
   <div class="route">→ ${esc(x.team || "Sales team")} · ${esc(ROLE[(x.role || "").toLowerCase()] || "Client")}</div>
-  <div class="kv">${FIELDS.filter(([k]) => x[k]).map(([k, t]) => `<span>${t}</span><div dir="auto">${esc(x[k])}</div>`).join("")}</div>
+  <div class="kv">${FIELDS.filter(([k]) => x[k] && !(/^client_/.test(k) && ((x.role || "").toLowerCase() !== "broker" || x[k] === x[k === "client_name" ? "name" : "phone"]))).map(([k, t]) => `<span>${t}</span><div dir="auto">${esc(x[k])}</div>`).join("")}</div>
   ${x.summary ? `<div class="sum">${esc(x.summary)}</div>` : ""}
-  <div class="sum" style="border:0;padding-top:2px">First message ${hhmm(x.first)} · updated ${hhmm(x.at)}</div></div>`).join("")
+  <div class="sum" style="border:0;padding-top:2px">First message ${hhmm(x.first)} · updated ${hhmm(x.at)}${x.chats > 1 ? " · " + x.chats + " chats, recognised by mobile number" : ""}</div></div>`).join("")
   : `<div class="empty">No leads yet.<br><br>Chat as a buyer: ask about a project, give a name and mobile number, a budget, and ask for a site visit. The lead appears here, scored and sent to the right team.</div>`}</div>
  ${L.length ? `<div class="src">Which campaign brought them<div class="row">${Object.entries(bySrc).map(([k, v]) => `<span>${esc(k)}: ${v}</span>`).join("")}</div></div>` : ""}
  <div class="foot"><span id="kbInfo">${kbLine}</span><button onclick="setTab('chat')" class="backBtn">Back to chat</button></div>`;
@@ -353,7 +374,7 @@ const close = () => $("sheet").classList.remove("on");
 $("menuBtn").onclick = () => { sheetOpts(); $("sheet").classList.add("on"); };
 $("closeSheet").onclick = close; $("sheet").onclick = e => { if (e.target.id === "sheet") close(); };
 $("reset").onclick = () => { LS.set("wa_chat", ""); welcome(); close(); };
-$("clearLeads").onclick = () => { leads = {}; LS.set("wa_leads", leads); unseen = 0; $("badge").textContent = ""; renderSales(); close(); toast("Demo leads cleared"); };
+$("clearLeads").onclick = () => { leads = {}; LS.set("wa_leads", leads); me = {}; LS.set("wa_me", me); LS.set("wa_alias", {}); LS.set("wa_chat", ""); welcome(); unseen = 0; $("badge").textContent = ""; renderSales(); close(); toast("Demo leads cleared"); };
 
 // ---------- input ----------
 const q = $("q");

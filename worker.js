@@ -300,8 +300,11 @@ async function reChat(env, body, json, cors) {
   const contents = list.filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
     .map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content.slice(0, 1500) }] }));
   if (!contents.length || contents[contents.length - 1].role !== "user") return json({ error: "no question" }, 400);
-  const kb = await reKB(env), src = String(body.src || "").slice(0, 40);
-  const payload = { systemInstruction: { parts: [{ text: RE_RULES + (src ? `\n\nThis client opened the chat from the QR code "${src}".` : "") + "\n\nCOMPANY CONTENT (from the website, updated " + kb.at.slice(0, 10) + ")\n" + kb.text }] },
+  const kb = await reKB(env), src = String(body.src || "").slice(0, 40), K = body.known && typeof body.known === "object" ? body.known : null;
+  const kv = k => String((K && K[k]) || "").replace(/[\r\n"]/g, " ").slice(0, 60);
+  // On real WhatsApp the client's number is always known, so a returning client is never asked again.
+  const known = K && (kv("name") || kv("phone")) ? `\n\nRETURNING CLIENT: this client already chatted with LMD before. Name: "${kv("name")}". Mobile: "${kv("phone")}".${kv("project") ? ` Last interest: "${kv("project")}"${kv("request") ? ` (${kv("request")})` : ""}.` : ""} Call them by name. Do not ask for their name or mobile again: you already have them. If they ask to be contacted, confirm it will be on the same mobile unless they give a new one.` : "";
+  const payload = { systemInstruction: { parts: [{ text: RE_RULES + (src ? `\n\nThis client opened the chat from the QR code "${src}".` : "") + known + "\n\nCOMPANY CONTENT (from the website, updated " + kb.at.slice(0, 10) + ")\n" + kb.text }] },
     contents, generationConfig: { temperature: 0.5, maxOutputTokens: 500, ...NOTHINK } };
   let busy = 0;
   for (const model of (env.MODEL ? [env.MODEL] : await reModels(env))) {
@@ -313,7 +316,8 @@ async function reChat(env, body, json, cors) {
 }
 
 async function reSaveLead(env, body) {
-  const L = body.lead || {}, key = String(L.phone || L.client_phone || L.name || "").toLowerCase().replace(/\s+/g, "").slice(0, 40);
+  const L = body.lead || {}, dig = String(L.phone || L.client_phone || "").replace(/\D/g, "").slice(-10);
+  const key = dig.length >= 7 ? dig : String(L.name || "").toLowerCase().replace(/\s+/g, "").slice(0, 40);   // same mobile = same lead
   if (!key) return { ok: false };
   const st = leadStore(env), all = (await st.get("re-leads")) || {}, old = all[key] || {};
   const msgs = (Array.isArray(body.messages) ? body.messages : []).slice(-30).map(m => ({ role: m.role === "user" ? "client" : "assistant", text: String(m.content || "").slice(0, 600) }));
