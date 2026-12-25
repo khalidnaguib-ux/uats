@@ -244,19 +244,32 @@ function bubble(role, text){
 }
 
 // Working hours of the United ATS team (as in their own system): Sun–Thu, 09:00–17:00 Cairo time.
+// When the visitor's phone is in another time zone, the same hours are also shown in their own time.
+function cairoOffset(dt){ try{ const p=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',hour12:false}).formatToParts(dt), g=t=>parseInt(p.find(x=>x.type===t).value,10);
+  return Math.round((Date.UTC(g('year'),g('month')-1,g('day'),g('hour')%24,g('minute'))-dt.getTime())/60000); }catch(e){ return -dt.getTimezoneOffset(); } }
+function localClock(cairoMins, diff, lang){
+  let m=cairoMins+diff, shift=0; if (m<0){ m+=1440; shift=-1; } if (m>=1440){ m-=1440; shift=1; }
+  const h=Math.floor(m/60), mi=m%60, h12=((h+11)%12)+1, mm=mi?':'+String(mi).padStart(2,'0'):'';
+  if (lang==='ar'){ const ar=x=>String(x).replace(/[0-9]/g,c=>'٠١٢٣٤٥٦٧٨٩'[c]); return ar(h12)+(mi?':'+ar(String(mi).padStart(2,'0')):'')+(h<12?' صباحًا':' مساءً')+(shift===1?' (اليوم التالي)':shift===-1?' (اليوم السابق)':''); }
+  return h12+(mi?mm:':00')+(h<12?' am':' pm')+(shift===1?' (next day)':shift===-1?' (previous day)':'');
+}
 function hoursNote(lang){
   const DAYS_EN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], DAYS_AR=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-  let d=0,h=0;
-  try{ const p=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',weekday:'short',hour:'numeric',hour12:false}).formatToParts(new Date());
-    d=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.find(x=>x.type==='weekday').value); h=parseInt(p.find(x=>x.type==='hour').value,10)%24; }catch(e){ const n=new Date(); d=n.getDay(); h=n.getHours(); }
+  const now=new Date(); let d=0,h=0;
+  try{ const p=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',weekday:'short',hour:'numeric',hour12:false}).formatToParts(now);
+    d=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.find(x=>x.type==='weekday').value); h=parseInt(p.find(x=>x.type==='hour').value,10)%24; }catch(e){ d=now.getDay(); h=now.getHours(); }
+  const diff=(-now.getTimezoneOffset())-cairoOffset(now); // visitor's minutes ahead of Cairo
   const work=k=>k>=0&&k<=4;
-  if (work(d) && h>=9 && h<17) return lang==='ar' ? '🕘 يرد أحد أعضاء الفريق عادةً خلال ساعات العمل: من الأحد إلى الخميس، ٩ صباحًا – ٥ مساءً بتوقيت القاهرة.' : '🕘 A team member typically replies within working hours: Sun–Thu, 9:00 am – 5:00 pm Cairo time.';
+  if (work(d) && h>=9 && h<17){
+    if (lang==='ar') return '🕘 يرد أحد أعضاء الفريق عادةً خلال ساعات العمل: من الأحد إلى الخميس، ٩ صباحًا – ٥ مساءً بتوقيت القاهرة'+(diff?' ('+localClock(540,diff,'ar')+' – '+localClock(1020,diff,'ar')+' بتوقيتك)':'')+'.';
+    return '🕘 A team member typically replies within working hours: Sun–Thu, 9:00 am – 5:00 pm Cairo time'+(diff?' ('+localClock(540,diff,'en')+' – '+localClock(1020,diff,'en')+' your time)':'')+'.';
+  }
   let next, when;
   if (work(d) && h<9){ next=d; when='today'; } else { next=(d+1)%7; while(!work(next)) next=(next+1)%7; when=(next===(d+1)%7)?'tomorrow':'day'; }
   if (lang==='ar'){ const w = when==='today' ? 'اليوم' : (when==='tomorrow' ? 'غدًا ('+DAYS_AR[next]+')' : 'يوم '+DAYS_AR[next]);
-    return '🕘 نحن الآن خارج ساعات العمل. سيرد عليك أحد أعضاء الفريق '+w+' بعد ٩ صباحًا بتوقيت القاهرة. (ساعات العمل: الأحد – الخميس، ٩ص – ٥م)'; }
+    return '🕘 نحن الآن خارج ساعات العمل. سيرد عليك أحد أعضاء الفريق '+w+' بعد ٩ صباحًا بتوقيت القاهرة'+(diff?' ('+localClock(540,diff,'ar')+' بتوقيتك)':'')+'. (ساعات العمل: الأحد – الخميس، ٩ص – ٥م بتوقيت القاهرة)'; }
   const w = when==='today' ? 'today' : (when==='tomorrow' ? 'tomorrow ('+DAYS_EN[next]+')' : 'on '+DAYS_EN[next]);
-  return "🕘 We're outside working hours now. A team member will reply "+w+" after 9:00 am Cairo time. (Working hours: Sun–Thu, 9:00 am – 5:00 pm)";
+  return "🕘 We're outside working hours now. A team member will reply "+w+" after 9:00 am Cairo time"+(diff?' ('+localClock(540,diff,'en')+' your time)':'')+". (Working hours: Sun–Thu, 9:00 am – 5:00 pm Cairo time)";
 }
 function sys(text, ok){ const d=document.createElement('div'); d.className='sys'+(ok?' ok':''); d.textContent=text; log.appendChild(d); log.scrollTop=log.scrollHeight; }
 
