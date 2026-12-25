@@ -112,6 +112,12 @@ textarea{flex:1;border:0;background:none;resize:none;font:inherit;color:var(--in
 .route{display:inline-flex;align-items:center;gap:5px;background:light-dark(#E7F8F1,#103529);color:light-dark(#05614A,#7FE0C2);font-size:12.5px;font-weight:600;border-radius:8px;padding:3px 8px;margin-bottom:7px}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px}.kv span{color:var(--soft)}
 .sum{font-size:13px;color:var(--soft);margin-top:7px;border-top:1px dashed var(--line);padding-top:6px}
+.vt{display:flex;gap:6px;padding:0 16px 8px;flex:none;flex-wrap:wrap}.vt button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:16px;padding:4px 11px;font:inherit;font-size:12.5px;cursor:pointer}.vt button.on{background:var(--g2,#00A884);border-color:transparent;color:#fff;font-weight:600}
+.vt.teams button{font-size:12px;padding:3px 9px}
+.also{font-size:12.5px;margin-top:6px;color:light-dark(#8a5a00,#f0c070)}
+.flag{font-size:12.5px;margin-top:7px;background:light-dark(#FDECEC,#3a1616);color:light-dark(#9b1c1c,#ffb4b4);border-radius:8px;padding:5px 8px}
+.ints{display:flex;flex-direction:column;gap:5px;margin:4px 0 2px}.ints div{display:flex;justify-content:space-between;gap:8px;font-size:13px;border:1px solid var(--line);border-radius:9px;padding:5px 8px}
+.ints .sc{font-size:10.5px}.own{font-size:12.5px;color:var(--soft);margin-top:4px}
 .src{font-size:12.5px;padding:8px 16px;border-top:1px solid var(--line);color:var(--soft);flex:none}
 .src .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}.src .row span{background:var(--bar);border-radius:8px;padding:2px 8px;color:var(--ink)}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 16px 12px;font-size:12px;color:var(--soft);flex:none}
@@ -188,11 +194,32 @@ const SOURCES = [
 let src = new URLSearchParams(location.search).get("src") || LS.get("wa_src", "");
 let msgs = LS.get("wa_msgs", []);          // {role, content, at}
 let leads = LS.get("wa_leads", {});        // id -> lead
-let me = LS.get("wa_me", {});              // the client on this phone (on real WhatsApp the number is always known)
+let me = LS.get("wa_me", {});
+// ---- One client, many requests: the person (name, mobile, language, chats) is one card; each interest is a request
+// with its own team, score and details, so every team gets its own request and nobody loses the client.
+const PERSON = ["name", "phone", "language", "summary"], REQ = ["role", "team", "project", "region", "unit", "budget", "payment", "timeline", "visit", "request", "broker_company", "client_name", "client_phone", "score"];
+const rkey = r => ((r.team || "Sales team") + "|" + String(r.project || r.region || "").toLowerCase().replace(/\s+/g, " ").trim());
+function reqsOf(x) { if (Array.isArray(x.reqs) && x.reqs.length) return x.reqs; const r = {}; REQ.forEach(k => { if (x[k]) r[k] = x[k]; }); r.at = x.at || Date.now(); r.first = x.first || r.at; return [r]; }
+function mergeReqs(a, b) { const m = new Map(); [...a, ...b].forEach(r => { const k = rkey(r), o = m.get(k); m.set(k, o ? { ...o, ...r, first: Math.min(o.first || r.first, r.first || o.first) } : r); }); return [...m.values()]; }
+const RANK = { hot: 0, warm: 1, cold: 2 }, rk = r => RANK[(r.score || "warm").toLowerCase()] ?? 1;
+const best = x => reqsOf(x).slice().sort((a, b) => rk(a) - rk(b) || a.first - b.first)[0];
+const isBroker = r => (r.role || "").toLowerCase() === "broker";
+// Warning: the same mobile acts as a client and as a broker, or a broker registered someone who already came to LMD directly.
+function flagOf(x) {
+ const R = reqsOf(x), k = pkey(x.phone);
+ if (R.some(isBroker) && R.some(r => !isBroker(r))) return "Same mobile is a client and a broker. Check before any commission is paid.";
+ if (k.length >= 7) {
+  const by = Object.values(leads).find(o => o !== x && reqsOf(o).some(r => isBroker(r) && pkey(r.client_phone) === k));
+  if (by && R.some(r => !isBroker(r))) return "Also registered by broker " + (by.name || by.phone) + ", but this client came to LMD directly. Check before any commission is paid.";
+  if (R.some(r => isBroker(r) && pkey(r.client_phone).length >= 7 && Object.values(leads).some(o => o !== x && pkey(o.phone) === pkey(r.client_phone) && reqsOf(o).some(q => !isBroker(q) && (q.first || 0) < (r.first || 0)))))
+   return "This broker registered a client who had already contacted LMD directly. Check before any commission is paid.";
+ }
+ return "";
+}              // the client on this phone (on real WhatsApp the number is always known)
 // Same person = same mobile number (last 10 digits, so 0123… and +20 123… match).
 const pkey = p => String(p || "").replace(/\D/g, "").slice(-10);
 (function dedupe() { const by = {}, out = {}; Object.entries(leads).sort((a, b) => a[1].first - b[1].first).forEach(([id, x]) => {
-  const k = pkey(x.phone); if (k.length >= 7 && by[k]) { const o = out[by[k]]; out[by[k]] = { ...o, ...x, first: o.first, at: Math.max(o.at, x.at), chats: (o.chats || 1) + 1 }; }
+  const k = pkey(x.phone); if (k.length >= 7 && by[k]) { const o = out[by[k]]; out[by[k]] = { ...o, ...x, first: o.first, at: Math.max(o.at, x.at), chats: (o.chats || 1) + 1, reqs: mergeReqs(reqsOf(o), reqsOf(x)) }; }
   else { out[id] = x; if (k.length >= 7) by[k] = id; } }); leads = out; LS.set("wa_leads", leads); })();
 let unseen = 0, busy = false;
 
@@ -313,39 +340,65 @@ function leadId(l) {
 }
 function gotLead(l) {
  if (!(l.name || l.phone || l.client_name)) return;
- if ((l.role || "").toLowerCase() !== "broker") { if (!l.name && me.name) l.name = me.name; if (!l.phone && me.phone) l.phone = me.phone; }
+ if (!isBroker(l)) { if (!l.name && me.name) l.name = me.name; if (!l.phone && me.phone) l.phone = me.phone; }
  const id = leadId(l), old = leads[id] || {}, wasNew = !leads[id];
  if (old.chat !== chatId() && old.first) l = { ...l, chats: (old.chats || 1) + (old.chat ? 1 : 0) };
  const clean = Object.fromEntries(Object.entries(l).filter(([, v]) => v && String(v).trim()));
- const nl = { ...old, ...clean, src: src || old.src, chat: chatId(), at: Date.now(), first: old.first || Date.now(), fresh: true };
- if ((nl.role || "").toLowerCase() !== "broker" && (nl.name || nl.phone)) { me = { name: nl.name || "", phone: nl.phone || "", project: nl.project || "", request: nl.request || "", language: nl.language || "" }; LS.set("wa_me", me); }
+ const person = {}, req = {}; Object.entries(clean).forEach(([k, v]) => { if (REQ.includes(k)) req[k] = v; else person[k] = v; });
+ if (!req.team) req.team = "Sales team";
+ const oldR = old.first ? reqsOf(old) : [], hit = oldR.find(r => rkey(r) === rkey(req)) || (!req.project && !req.region && oldR.find(r => r.team === req.team));
+ const newReq = !hit && oldR.length > 0;
+ req.at = Date.now(); req.first = hit ? hit.first : Date.now();
+ const reqs = hit ? oldR.map(r => r === hit ? { ...r, ...req } : r) : oldR.concat([req]);
+ const nl = { ...old, ...person, reqs, src: src || old.src, chat: chatId(), at: Date.now(), first: old.first || Date.now(), fresh: true };
+ REQ.forEach(k => delete nl[k]);
+ if (!isBroker(req) && (nl.name || nl.phone)) { me = { name: nl.name || "", phone: nl.phone || "", project: req.project || me.project || "", request: req.request || "", language: nl.language || "" }; LS.set("wa_me", me); }
  const changed = JSON.stringify({ ...old, at: 0, fresh: 0 }) !== JSON.stringify({ ...nl, at: 0, fresh: 0 });
  if (!changed) return;
  leads[id] = nl; LS.set("wa_leads", leads);
  try { fetch(WORKER + "/re/lead", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
   body: JSON.stringify({ src, lead: l, messages: msgs.slice(-30).map(m => ({ role: m.role, content: m.content })) }) }).catch(() => {}); } catch (e) {}
  if (!salesOpen()) { unseen++; $("badge").textContent = unseen; }
- const sc = (nl.score || "warm").toUpperCase();
- toast((wasNew ? "New lead → " : "Lead updated → ") + (nl.team || "Sales team") + " · " + sc);
+ const cur = reqs.find(r => rkey(r) === rkey(req)) || req, sc = (cur.score || "warm").toUpperCase();
+ toast((wasNew ? "New lead → " : newReq ? "Same client, new request → " : "Lead updated → ") + (cur.team || "Sales team") + " · " + sc);
  renderSales();
 }
 let tt; function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => e.classList.remove("on"), 3200); }
 
 const ROLE = { buyer: "Buyer", owner: "Owner", broker: "Broker" };
 const FIELDS = [["phone", "Mobile"], ["project", "Project"], ["region", "Market"], ["unit", "Unit"], ["budget", "Budget"], ["payment", "Payment"], ["timeline", "Buying"], ["visit", "Visit"], ["request", "Request"], ["broker_company", "Broker co."], ["client_name", "Client"], ["client_phone", "Client mobile"], ["language", "Language"], ["src", "Came from"]];
+let view = LS.get("wa_view", "team"), teamF = LS.get("wa_team", "All teams");
+function reqFields(r) { return FIELDS.filter(([k]) => r[k] && !["phone", "language", "src"].includes(k) && !(/^client_/.test(k) && !isBroker(r))).map(([k, t]) => `<span>${t}</span><div dir="auto">${esc(r[k])}</div>`).join(""); }
 function salesHTML() {
  const L = Object.values(leads).sort((a, b) => b.at - a.at);
- const n = s => L.filter(x => (x.score || "warm").toLowerCase() === s).length;
+ const all = []; L.forEach(x => reqsOf(x).forEach(r => all.push({ x, r })));
+ const teams = [...new Set(all.map(o => o.r.team || "Sales team"))];
+ if (teamF !== "All teams" && !teams.includes(teamF)) teamF = "All teams";
+ const show = all.filter(o => teamF === "All teams" || (o.r.team || "Sales team") === teamF).sort((a, b) => b.r.at - a.r.at);
+ const n = s => show.filter(o => (o.r.score || "warm").toLowerCase() === s).length;
  const bySrc = {}; L.forEach(x => { const k = x.src || "No QR code"; bySrc[k] = (bySrc[k] || 0) + 1; });
- return `<div class="sh"><b>Sales team view</b><small>What LMD's team would see, live, as each chat happens</small></div>
- <div class="kpis"><div class="kpi"><b style="color:var(--hot)">${n("hot")}</b><span>Hot leads</span></div><div class="kpi"><b style="color:var(--warm)">${n("warm")}</b><span>Warm</span></div><div class="kpi"><b>${L.length}</b><span>All chats</span></div></div>
- <div class="list">${L.length ? L.map(x => `<div class="lead${x.fresh ? " fresh" : ""}">
-  <div class="lt"><b dir="auto">${esc(x.name || x.client_name || "New contact")}</b><span class="sc ${esc((x.score || "warm").toLowerCase())}">${esc(x.score || "warm")}</span></div>
-  <div class="route">→ ${esc(x.team || "Sales team")} · ${esc(ROLE[(x.role || "").toLowerCase()] || "Client")}</div>
-  <div class="kv">${FIELDS.filter(([k]) => x[k] && !(/^client_/.test(k) && ((x.role || "").toLowerCase() !== "broker" || x[k] === x[k === "client_name" ? "name" : "phone"]))).map(([k, t]) => `<span>${t}</span><div dir="auto">${esc(x[k])}</div>`).join("")}</div>
+ const top = `<div class="sh"><b>Sales team view</b><small>What LMD's team would see, live, as each chat happens</small></div>
+ <div class="kpis"><div class="kpi"><b style="color:var(--hot)">${view === "team" ? n("hot") : L.filter(x => rk(best(x)) === 0).length}</b><span>Hot ${view === "team" ? "requests" : "clients"}</span></div><div class="kpi"><b style="color:var(--warm)">${view === "team" ? n("warm") : L.filter(x => rk(best(x)) === 1).length}</b><span>Warm</span></div><div class="kpi"><b>${L.length}</b><span>Clients</span></div></div>
+ <div class="vt"><button data-v="team" class="${view === "team" ? "on" : ""}">By team</button><button data-v="client" class="${view === "client" ? "on" : ""}">By client (360°)</button></div>
+ ${view === "team" && teams.length > 1 ? `<div class="vt teams">${["All teams", ...teams].map(t => `<button data-t="${esc(t)}" class="${t === teamF ? "on" : ""}">${esc(t)}</button>`).join("")}</div>` : ""}`;
+ const empty = `<div class="empty">No leads yet.<br><br>Chat as a buyer: ask about a project, give a name and mobile number, a budget, and ask for a site visit. The lead appears here, scored and sent to the right team.</div>`;
+ let body;
+ if (view === "team") body = show.length ? show.map(({ x, r }) => { const other = [...new Set(reqsOf(x).filter(q => q !== r).map(q => q.team || "Sales team"))].filter(t => t !== (r.team || "Sales team")), f = flagOf(x);
+  return `<div class="lead${x.fresh ? " fresh" : ""}"><div class="lt"><b dir="auto">${esc(x.name || r.client_name || "New contact")}</b><span class="sc ${esc((r.score || "warm").toLowerCase())}">${esc(r.score || "warm")}</span></div>
+  <div class="route">→ ${esc(r.team || "Sales team")} · ${esc(ROLE[(r.role || "").toLowerCase()] || "Client")}</div>
+  <div class="kv">${x.phone ? `<span>Mobile</span><div dir="auto">${esc(x.phone)}</div>` : ""}${reqFields(r)}${x.language ? `<span>Language</span><div>${esc(x.language)}</div>` : ""}${x.src ? `<span>Came from</span><div>${esc(x.src)}</div>` : ""}</div>
+  ${other.length ? `<div class="also">👥 Also talking to: ${esc(other.join(", "))}. Main contact: ${esc(best(x).team || "Sales team")}</div>` : ""}
+  ${f ? `<div class="flag">⚠ ${esc(f)}</div>` : ""}
+  <div class="sum" style="border:0;padding-top:2px">Request since ${hhmm(r.first)} · updated ${hhmm(r.at)}</div></div>`; }).join("") : empty;
+ else body = L.length ? L.map(x => { const R = reqsOf(x).slice().sort((a, b) => rk(a) - rk(b) || a.first - b.first), b0 = R[0], f = flagOf(x);
+  return `<div class="lead${x.fresh ? " fresh" : ""}"><div class="lt"><b dir="auto">${esc(x.name || "New contact")}</b><span class="sc ${esc((b0.score || "warm").toLowerCase())}">${esc(b0.score || "warm")}</span></div>
+  <div class="kv">${x.phone ? `<span>Mobile</span><div dir="auto">${esc(x.phone)}</div>` : ""}${x.language ? `<span>Language</span><div>${esc(x.language)}</div>` : ""}${x.src ? `<span>Came from</span><div>${esc(x.src)}</div>` : ""}<span>Interests</span><div>${R.length}</div></div>
+  <div class="ints">${R.map(r => `<div><span dir="auto">${esc(r.project || r.request || r.region || ROLE[(r.role || "").toLowerCase()] || "General")}${r.visit ? " · visit " + esc(r.visit) : ""}</span><span style="white-space:nowrap">→ ${esc(r.team || "Sales team")} <span class="sc ${esc((r.score || "warm").toLowerCase())}">${esc(r.score || "warm")}</span></span></div>`).join("")}</div>
+  ${R.length > 1 ? `<div class="own">Main contact: <b>${esc(b0.team || "Sales team")}</b> (hottest request). The other teams coordinate through them.</div>` : ""}
+  ${f ? `<div class="flag">⚠ ${esc(f)}</div>` : ""}
   ${x.summary ? `<div class="sum">${esc(x.summary)}</div>` : ""}
-  <div class="sum" style="border:0;padding-top:2px">First message ${hhmm(x.first)} · updated ${hhmm(x.at)}${x.chats > 1 ? " · " + x.chats + " chats, recognised by mobile number" : ""}</div></div>`).join("")
-  : `<div class="empty">No leads yet.<br><br>Chat as a buyer: ask about a project, give a name and mobile number, a budget, and ask for a site visit. The lead appears here, scored and sent to the right team.</div>`}</div>
+  <div class="sum" style="border:0;padding-top:2px">First message ${hhmm(x.first)} · updated ${hhmm(x.at)}${x.chats > 1 ? " · " + x.chats + " chats, recognised by mobile number" : ""}</div></div>`; }).join("") : empty;
+ return top + `<div class="list">${body}</div>
  ${L.length ? `<div class="src">Which campaign brought them<div class="row">${Object.entries(bySrc).map(([k, v]) => `<span>${esc(k)}: ${v}</span>`).join("")}</div></div>` : ""}
  <div class="foot"><span id="kbInfo">${kbLine}</span><button onclick="setTab('chat')" class="backBtn">Back to chat</button></div>`;
 }
@@ -355,6 +408,7 @@ function renderSales() {
  const h = salesHTML();
  $("salesDock").innerHTML = h; $("salesIn").innerHTML = h;
  $("salesDock").querySelectorAll(".backBtn").forEach(b => b.remove());
+ document.querySelectorAll("#salesDock .vt button, #salesIn .vt button").forEach(b => b.onclick = () => { if (b.dataset.v) { view = b.dataset.v; LS.set("wa_view", view); } if (b.dataset.t) { teamF = b.dataset.t; LS.set("wa_team", teamF); } renderSales(); });
  if (salesOpen()) setTimeout(() => { Object.values(leads).forEach(x => x.fresh = false); LS.set("wa_leads", leads); }, 2500);
 }
 function setTab(t) {

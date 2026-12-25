@@ -321,7 +321,10 @@ async function reSaveLead(env, body) {
   if (!key) return { ok: false };
   const st = leadStore(env), all = (await st.get("re-leads")) || {}, old = all[key] || {};
   const msgs = (Array.isArray(body.messages) ? body.messages : []).slice(-30).map(m => ({ role: m.role === "user" ? "client" : "assistant", text: String(m.content || "").slice(0, 600) }));
-  all[key] = { ...old, ...Object.fromEntries(Object.entries(L).filter(([, v]) => v).map(([k, v]) => [k, String(v).slice(0, 300)])), id: key, src: String(body.src || old.src || "").slice(0, 40),
+  // One record per mobile; each interest (team + project) kept separately so no team loses the client.
+  const team = String(L.team || "Sales team").slice(0, 40), ik = (team + "|" + String(L.project || L.region || "").toLowerCase()).slice(0, 90);
+  const ints = { ...(old.interests || {}) }; ints[ik] = { ...(ints[ik] || {}), team, role: String(L.role || "").slice(0, 20), project: String(L.project || "").slice(0, 80), score: String(L.score || "").slice(0, 10), at: new Date().toISOString() };
+  all[key] = { ...old, interests: ints, ...Object.fromEntries(Object.entries(L).filter(([, v]) => v).map(([k, v]) => [k, String(v).slice(0, 300)])), id: key, src: String(body.src || old.src || "").slice(0, 40),
     first: old.first || new Date().toISOString(), last: new Date().toISOString(), chat: msgs.length ? msgs : old.chat || [] };
   const keys = Object.keys(all); if (keys.length > 300) delete all[keys.sort((a, b) => (all[a].last > all[b].last ? 1 : -1))[0]];
   await st.put("re-leads", all); return { ok: true };
