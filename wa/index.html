@@ -167,7 +167,7 @@ textarea{flex:1;border:0;background:none;resize:none;font:inherit;color:var(--in
     <p>Each billboard, site hoarding, ad or brochure gets its own QR code, so the team sees which one brought the client.</p>
     <div id="srcOpts"></div>
     <button class="opt" id="reset"><span>↺</span><span>Start a new chat<small>Same client comes back: the assistant greets them by name and the lead stays one</small></span></button>
-    <button class="opt" id="clearLeads"><span>🗑</span><span>New client: clear demo leads<small>Forgets the client on this phone, to try as someone else</small></span></button>
+    <button class="opt" id="clearLeads"><span>🗑</span><span>New client: clear demo leads<small>Forgets the client and gives a new WhatsApp number, to try as someone else</small></span></button>
     <button class="opt" id="closeSheet" style="justify-content:center;font-weight:600">Close</button>
    </div>
   </div>
@@ -195,9 +195,12 @@ let src = new URLSearchParams(location.search).get("src") || LS.get("wa_src", ""
 let msgs = LS.get("wa_msgs", []);          // {role, content, at}
 let leads = LS.get("wa_leads", {});        // id -> lead
 let me = LS.get("wa_me", {});
+// On real WhatsApp the sender's number arrives with every message. The demo gives each client a made-up Egyptian number.
+function newWa() { const d = () => Math.floor(Math.random() * 10); return "+20 1" + "0125"[Math.floor(Math.random() * 4)] + " " + [d(), d(), d(), d()].join("") + " " + [d(), d(), d(), d()].join(""); }
+let waPhone = LS.get("wa_phone", ""); if (!waPhone) { waPhone = me.phone || newWa(); LS.set("wa_phone", waPhone); }
 // ---- One client, many requests: the person (name, mobile, language, chats) is one card; each interest is a request
 // with its own team, score and details, so every team gets its own request and nobody loses the client.
-const PERSON = ["name", "phone", "language", "summary"], REQ = ["role", "team", "project", "region", "unit", "budget", "payment", "timeline", "visit", "request", "broker_company", "client_name", "client_phone", "score"];
+const PERSON = ["name", "phone", "email", "other_phone", "language", "summary"], REQ = ["role", "team", "project", "region", "unit", "budget", "payment", "timeline", "visit", "request", "broker_company", "client_name", "client_phone", "score"];
 const rkey = r => ((r.team || "Sales team") + "|" + String(r.project || r.region || "").toLowerCase().replace(/\s+/g, " ").trim());
 function reqsOf(x) { if (Array.isArray(x.reqs) && x.reqs.length) return x.reqs; const r = {}; REQ.forEach(k => { if (x[k]) r[k] = x[k]; }); r.at = x.at || Date.now(); r.first = x.first || r.at; return [r]; }
 function mergeReqs(a, b) { const m = new Map(); [...a, ...b].forEach(r => { const k = rkey(r), o = m.get(k); m.set(k, o ? { ...o, ...r, first: Math.min(o.first || r.first, r.first || o.first) } : r); }); return [...m.values()]; }
@@ -243,6 +246,7 @@ function render() {
  const n = document.createElement("div"); n.className = "note";
  n.textContent = "🔒 Demo chat. The assistant answers from the developer's public website and never quotes prices.";
  box.append(n);
+ const w = document.createElement("div"); w.className = "note"; w.textContent = "📱 WhatsApp shares the client's number automatically: " + waPhone + " (made up for the demo)"; box.append(w);
  if (src) { const s = document.createElement("div"); s.className = "note"; s.textContent = "Opened from QR code: " + src; box.append(s); }
  msgs.forEach((m, i) => box.append(bubble(m, i)));
  if (msgs.length === 1 && msgs[0].role === "assistant") box.append(quick());
@@ -261,7 +265,7 @@ function quick() {
  return w;
 }
 function welcome() {
- if (me.name || me.phone) {
+ if (me.name) {
   const ar = isAr(me.name || "") || me.language === "Arabic";
   msgs = [{ role: "assistant", at: Date.now(), content: ar ? `أهلًا ${me.name ? "يا " + me.name.split(" ")[0] + " " : ""}👋 مبسوطين إنك بتكلمنا تاني.${me.project ? "\nنكمل كلامنا عن " + me.project + "؟ ولا في حاجة تانية أقدر أساعد فيها؟" : "\nأقدر أساعد في إيه النهارده؟"}`
    : `Welcome back${me.name ? ", " + me.name.split(" ")[0] : ""} 👋${me.project ? "\nStill interested in " + me.project + ", or is there something else I can help with?" : "\nHow can I help you today?"}` }];
@@ -286,7 +290,7 @@ async function streamReply(onText) {
  try {
  const t0 = Date.now();
  const r = await fetch(WORKER + "/re/chat", { method: "POST", headers: { "Content-Type": "application/json" }, signal: ac.signal,
-  body: JSON.stringify({ src, known: (me.name || me.phone) ? me : null, messages: msgs.map(m => ({ role: m.role, content: m.content })) }) });
+  body: JSON.stringify({ src, wa: waPhone, known: me.name ? me : null, messages: msgs.map(m => ({ role: m.role, content: m.content })) }) });
  if (!r.ok || !(r.headers.get("Content-Type") || "").includes("event-stream")) { lastErr = "s" + r.status + " " + (await r.text()).slice(0, 80); throw new Error("busy"); }
  lastErr = "h" + (Date.now() - t0);
  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = "", text = "";
@@ -324,7 +328,7 @@ async function ask(text) {
  save(); render();
  busy = false; $("send").disabled = false;
  // The lead is worked out separately, in the background, so the reply never waits for it.
- if (me.name || me.phone || leads[chatId()] || msgs.some(m => m.role === "user" && CONTACT.test(m.content))) {
+ { // the number is already known, so every chat is a lead from the first message
   fetch(WORKER + "/re/extract", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: msgs.slice(-24).map(m => ({ role: m.role, content: m.content })) }) })
    .then(r => r.json()).then(d => { if (d.lead) gotLead(d.lead); }).catch(() => {});
  }
@@ -334,13 +338,15 @@ async function ask(text) {
 function chatId() { let c = LS.get("wa_chat", ""); if (!c) { c = Math.random().toString(36).slice(2, 10); LS.set("wa_chat", c); } return c; }
 // Which lead this chat belongs to: a known person (same mobile) keeps one lead across chats.
 function leadId(l) {
- const al = LS.get("wa_alias", {}), c = chatId(), k = pkey(l.phone || me.phone);
+ const al = LS.get("wa_alias", {}), c = chatId(), k = pkey(waPhone);
  if (k.length >= 7) { const hit = Object.keys(leads).find(id => pkey(leads[id].phone) === k); if (hit) { al[c] = hit; LS.set("wa_alias", al); return hit; } }
  return al[c] || c;
 }
 function gotLead(l) {
- if (!(l.name || l.phone || l.client_name)) return;
- if (!isBroker(l)) { if (!l.name && me.name) l.name = me.name; if (!l.phone && me.phone) l.phone = me.phone; }
+ // Their own mobile is always the WhatsApp number; a different number they typed is kept as "Other mobile".
+ if (l.phone && pkey(l.phone) !== pkey(waPhone)) l.other_phone = l.phone;
+ l.phone = waPhone;
+ if (!isBroker(l) && !l.name && me.name) l.name = me.name;
  const id = leadId(l), old = leads[id] || {}, wasNew = !leads[id];
  if (old.chat !== chatId() && old.first) l = { ...l, chats: (old.chats || 1) + (old.chat ? 1 : 0) };
  const clean = Object.fromEntries(Object.entries(l).filter(([, v]) => v && String(v).trim()));
@@ -352,7 +358,7 @@ function gotLead(l) {
  const reqs = hit ? oldR.map(r => r === hit ? { ...r, ...req } : r) : oldR.concat([req]);
  const nl = { ...old, ...person, reqs, src: src || old.src, chat: chatId(), at: Date.now(), first: old.first || Date.now(), fresh: true };
  REQ.forEach(k => delete nl[k]);
- if (!isBroker(req) && (nl.name || nl.phone)) { me = { name: nl.name || "", phone: nl.phone || "", project: req.project || me.project || "", request: req.request || "", language: nl.language || "" }; LS.set("wa_me", me); }
+ if (!isBroker(req) && (nl.name || nl.phone)) { if (nl.name) me = { name: nl.name || "", phone: waPhone, project: req.project || me.project || "", request: req.request || "", language: nl.language || "" }; LS.set("wa_me", me); }
  const changed = JSON.stringify({ ...old, at: 0, fresh: 0 }) !== JSON.stringify({ ...nl, at: 0, fresh: 0 });
  if (!changed) return;
  leads[id] = nl; LS.set("wa_leads", leads);
@@ -366,7 +372,7 @@ function gotLead(l) {
 let tt; function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => e.classList.remove("on"), 3200); }
 
 const ROLE = { buyer: "Buyer", owner: "Owner", broker: "Broker" };
-const FIELDS = [["phone", "Mobile"], ["project", "Project"], ["region", "Market"], ["unit", "Unit"], ["budget", "Budget"], ["payment", "Payment"], ["timeline", "Buying"], ["visit", "Visit"], ["request", "Request"], ["broker_company", "Broker co."], ["client_name", "Client"], ["client_phone", "Client mobile"], ["language", "Language"], ["src", "Came from"]];
+const FIELDS = [["phone", "Mobile"], ["other_phone", "Other mobile"], ["email", "Email"], ["project", "Project"], ["region", "Market"], ["unit", "Unit"], ["budget", "Budget"], ["payment", "Payment"], ["timeline", "Buying"], ["visit", "Visit"], ["request", "Request"], ["broker_company", "Broker co."], ["client_name", "Client"], ["client_phone", "Client mobile"], ["language", "Language"], ["src", "Came from"]];
 let view = LS.get("wa_view", "team"), teamF = LS.get("wa_team", "All teams");
 function reqFields(r) { return FIELDS.filter(([k]) => r[k] && !["phone", "language", "src"].includes(k) && !(/^client_/.test(k) && !isBroker(r))).map(([k, t]) => `<span>${t}</span><div dir="auto">${esc(r[k])}</div>`).join(""); }
 function salesHTML() {
@@ -381,18 +387,18 @@ function salesHTML() {
  <div class="kpis"><div class="kpi"><b style="color:var(--hot)">${view === "team" ? n("hot") : L.filter(x => rk(best(x)) === 0).length}</b><span>Hot ${view === "team" ? "requests" : "clients"}</span></div><div class="kpi"><b style="color:var(--warm)">${view === "team" ? n("warm") : L.filter(x => rk(best(x)) === 1).length}</b><span>Warm</span></div><div class="kpi"><b>${L.length}</b><span>Clients</span></div></div>
  <div class="vt"><button data-v="team" class="${view === "team" ? "on" : ""}">By team</button><button data-v="client" class="${view === "client" ? "on" : ""}">By client (360°)</button></div>
  ${view === "team" && teams.length > 1 ? `<div class="vt teams">${["All teams", ...teams].map(t => `<button data-t="${esc(t)}" class="${t === teamF ? "on" : ""}">${esc(t)}</button>`).join("")}</div>` : ""}`;
- const empty = `<div class="empty">No leads yet.<br><br>Chat as a buyer: ask about a project, give a name and mobile number, a budget, and ask for a site visit. The lead appears here, scored and sent to the right team.</div>`;
+ const empty = `<div class="empty">No leads yet.<br><br>Chat as a buyer: ask about a project, give your name, a budget, and ask for a site visit. The mobile number comes from WhatsApp by itself. The lead appears here, scored and sent to the right team.</div>`;
  let body;
  if (view === "team") body = show.length ? show.map(({ x, r }) => { const other = [...new Set(reqsOf(x).filter(q => q !== r).map(q => q.team || "Sales team"))].filter(t => t !== (r.team || "Sales team")), f = flagOf(x);
   return `<div class="lead${x.fresh ? " fresh" : ""}"><div class="lt"><b dir="auto">${esc(x.name || r.client_name || "New contact")}</b><span class="sc ${esc((r.score || "warm").toLowerCase())}">${esc(r.score || "warm")}</span></div>
   <div class="route">→ ${esc(r.team || "Sales team")} · ${esc(ROLE[(r.role || "").toLowerCase()] || "Client")}</div>
-  <div class="kv">${x.phone ? `<span>Mobile</span><div dir="auto">${esc(x.phone)}</div>` : ""}${reqFields(r)}${x.language ? `<span>Language</span><div>${esc(x.language)}</div>` : ""}${x.src ? `<span>Came from</span><div>${esc(x.src)}</div>` : ""}</div>
+  <div class="kv">${x.phone ? `<span>Mobile</span><div dir="auto">${esc(x.phone)} <small style="color:var(--soft)">from WhatsApp</small></div>` : ""}${x.other_phone ? `<span>Other mobile</span><div dir="auto">${esc(x.other_phone)}</div>` : ""}${x.email ? `<span>Email</span><div dir="auto">${esc(x.email)}</div>` : ""}${reqFields(r)}${x.language ? `<span>Language</span><div>${esc(x.language)}</div>` : ""}${x.src ? `<span>Came from</span><div>${esc(x.src)}</div>` : ""}</div>
   ${other.length ? `<div class="also">👥 Also talking to: ${esc(other.join(", "))}. Main contact: ${esc(best(x).team || "Sales team")}</div>` : ""}
   ${f ? `<div class="flag">⚠ ${esc(f)}</div>` : ""}
   <div class="sum" style="border:0;padding-top:2px">Request since ${hhmm(r.first)} · updated ${hhmm(r.at)}</div></div>`; }).join("") : empty;
  else body = L.length ? L.map(x => { const R = reqsOf(x).slice().sort((a, b) => rk(a) - rk(b) || a.first - b.first), b0 = R[0], f = flagOf(x);
   return `<div class="lead${x.fresh ? " fresh" : ""}"><div class="lt"><b dir="auto">${esc(x.name || "New contact")}</b><span class="sc ${esc((b0.score || "warm").toLowerCase())}">${esc(b0.score || "warm")}</span></div>
-  <div class="kv">${x.phone ? `<span>Mobile</span><div dir="auto">${esc(x.phone)}</div>` : ""}${x.language ? `<span>Language</span><div>${esc(x.language)}</div>` : ""}${x.src ? `<span>Came from</span><div>${esc(x.src)}</div>` : ""}<span>Interests</span><div>${R.length}</div></div>
+  <div class="kv">${x.phone ? `<span>Mobile</span><div dir="auto">${esc(x.phone)} <small style="color:var(--soft)">from WhatsApp</small></div>` : ""}${x.other_phone ? `<span>Other mobile</span><div dir="auto">${esc(x.other_phone)}</div>` : ""}${x.email ? `<span>Email</span><div dir="auto">${esc(x.email)}</div>` : ""}${x.language ? `<span>Language</span><div>${esc(x.language)}</div>` : ""}${x.src ? `<span>Came from</span><div>${esc(x.src)}</div>` : ""}<span>Interests</span><div>${R.length}</div></div>
   <div class="ints">${R.map(r => `<div><span dir="auto">${esc(r.project || r.request || r.region || ROLE[(r.role || "").toLowerCase()] || "General")}${r.visit ? " · visit " + esc(r.visit) : ""}</span><span style="white-space:nowrap">→ ${esc(r.team || "Sales team")} <span class="sc ${esc((r.score || "warm").toLowerCase())}">${esc(r.score || "warm")}</span></span></div>`).join("")}</div>
   ${R.length > 1 ? `<div class="own">Main contact: <b>${esc(b0.team || "Sales team")}</b> (hottest request). The other teams coordinate through them.</div>` : ""}
   ${f ? `<div class="flag">⚠ ${esc(f)}</div>` : ""}
@@ -428,7 +434,7 @@ const close = () => $("sheet").classList.remove("on");
 $("menuBtn").onclick = () => { sheetOpts(); $("sheet").classList.add("on"); };
 $("closeSheet").onclick = close; $("sheet").onclick = e => { if (e.target.id === "sheet") close(); };
 $("reset").onclick = () => { LS.set("wa_chat", ""); welcome(); close(); };
-$("clearLeads").onclick = () => { leads = {}; LS.set("wa_leads", leads); me = {}; LS.set("wa_me", me); LS.set("wa_alias", {}); LS.set("wa_chat", ""); welcome(); unseen = 0; $("badge").textContent = ""; renderSales(); close(); toast("Demo leads cleared"); };
+$("clearLeads").onclick = () => { leads = {}; LS.set("wa_leads", leads); me = {}; LS.set("wa_me", me); LS.set("wa_alias", {}); waPhone = newWa(); LS.set("wa_phone", waPhone); LS.set("wa_chat", ""); welcome(); unseen = 0; $("badge").textContent = ""; renderSales(); close(); toast("Demo leads cleared"); };
 
 // ---------- input ----------
 const q = $("q");
