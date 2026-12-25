@@ -51,6 +51,9 @@ li .d{color:var(--mu);font-size:14.5px}
 .pick button.y.on{background:#1f8a4c;border-color:#1f8a4c;color:#fff}
 .pick button.n.on{background:#6b6f78;border-color:#6b6f78;color:#fff}
 .send{margin:18px 0 6px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+.send input.f{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 10px;font:inherit;font-size:16px;background:var(--paper);margin-bottom:8px}
+.send .lb{display:block;font-size:13px;font-weight:600;margin:0 0 4px}
+.lock{font-size:13px;color:#5d6b7e;background:#eef2f7;border-radius:10px;padding:8px 10px;margin:0 0 10px}
 .send textarea{width:100%;min-height:70px;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:16px;resize:vertical;background:var(--paper)}
 .send button{width:100%;margin-top:10px;border:0;border-radius:12px;padding:13px;background:var(--amber);color:#3a2600;font:700 16px inherit;font-family:inherit;cursor:pointer}
 .send button:disabled{opacity:.6}
@@ -94,7 +97,7 @@ html[lang=ar] .t h3{font-family:Cairo,sans-serif;font-size:17px}
 <p id="hi"></p>
 <div id="intro"></div>
 <div id="list"><p class="wait">Loading… · جارٍ التحميل…</p></div>
-<div class="send" id="sendbox" hidden><textarea id="note"></textarea>
+<div class="send" id="sendbox" hidden><p class="lock" id="anon" hidden></p><p class="lock" id="cl" hidden></p><div id="nmbox" hidden><label class="lb" for="nm" id="nml"></label><input class="f" id="nm" autocomplete="name"></div><div id="rlbox" hidden><label class="lb" for="rl" id="rll"></label><input class="f" id="rl" autocomplete="organization-title"></div><textarea id="note"></textarea>
 <button class="go" type="button" id="go"></button><p class="msg" id="out"></p>
 <button type="button" id="done" hidden style="background:var(--navy);color:#fff"></button></div>
 <div class="sign" id="sg"></div>
@@ -103,8 +106,8 @@ html[lang=ar] .t h3{font-family:Cairo,sans-serif;font-size:17px}
 <script>
 (function(){
  var h=document.documentElement,qs=new URLSearchParams(location.search),API="https://uats.gangahoria.workers.dev",ID=(qs.get("id")||"").replace(/[^a-z0-9]/gi,""),Q=null,ANS={},BASE="en",L="en";
- var W={en:{yn:["Yes","No"],io:["In","Out"],int:["Interested","Not interested"],ag:["Agree","Disagree"],dear:"Dear ",hi:",",note:"Any notes (optional)",send:"Send my answers",sending:"Sending…",sent:"Sent ✓",ok:"Thank you, your answers reached me.",fail:"Could not send. You can simply reply to the message.",pick:"Please answer at least one question.",done:"Done, close",t1:"Thank you",t2:"Your answers were received. You can close this page now.",reg:"Best regards,",write:"Your answer…",from:"A few questions"},
-  ar:{yn:["نعم","لا"],io:["مشارك","غير مشارك"],int:["مهتم","غير مهتم"],ag:["موافق","غير موافق"],dear:"",hi:" المحترم،",note:"أي ملاحظات (اختياري)",send:"إرسال إجاباتي",sending:"جارٍ الإرسال…",sent:"تم الإرسال ✓",ok:"شكرًا جزيلًا، وصلتني إجاباتك.",fail:"تعذّر الإرسال. يمكنك الرد على الرسالة مباشرة.",pick:"أرجو الإجابة عن سؤال واحد على الأقل.",done:"تم، إغلاق",t1:"شكرًا جزيلًا",t2:"وصلتني إجاباتك. يمكنك إغلاق هذه الصفحة الآن.",reg:"مع خالص التحية،",write:"إجابتك…",from:"بعض الأسئلة"}};
+ var W={en:{yn:["Yes","No"],io:["In","Out"],int:["Interested","Not interested"],ag:["Agree","Disagree"],dear:"Dear ",hi:",",note:"Any notes (optional)",send:"Send my answers",sending:"Sending…",sent:"Sent ✓",ok:"Thank you, your answers reached me.",fail:"Could not send. You can simply reply to the message.",pick:"Please answer at least one question.",done:"Done, close",t1:"Thank you",t2:"Your answers were received. You can close this page now.",reg:"Best regards,",name:"Your name",nameReq:"Please write your name first.",role:"Your company or role (optional)",anon:"🔒 Anonymous: your name is not recorded with your answers.",closesOn:"Answers close on ",closed:"This letter is closed and no longer takes answers. Thank you.",hello:"Hello,",write:"Your answer…",from:"A few questions"},
+  ar:{yn:["نعم","لا"],io:["مشارك","غير مشارك"],int:["مهتم","غير مهتم"],ag:["موافق","غير موافق"],dear:"",hi:" المحترم،",note:"أي ملاحظات (اختياري)",send:"إرسال إجاباتي",sending:"جارٍ الإرسال…",sent:"تم الإرسال ✓",ok:"شكرًا جزيلًا، وصلتني إجاباتك.",fail:"تعذّر الإرسال. يمكنك الرد على الرسالة مباشرة.",pick:"أرجو الإجابة عن سؤال واحد على الأقل.",done:"تم، إغلاق",t1:"شكرًا جزيلًا",t2:"وصلتني إجاباتك. يمكنك إغلاق هذه الصفحة الآن.",reg:"مع خالص التحية،",name:"اسمك",nameReq:"من فضلك اكتب اسمك أولًا.",role:"جهتك أو وظيفتك (اختياري)",anon:"🔒 بدون اسم: لا يُسجَّل اسمك مع إجاباتك.",closesOn:"آخر موعد للإجابة: ",closed:"تم إغلاق هذه الرسالة ولم تعد تستقبل إجابات. شكرًا لك.",hello:"مرحبًا،",write:"إجابتك…",from:"بعض الأسئلة"}};
  function esc(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
  function isAr(s){return /[\u0600-\u06FF]/.test(s||"")}
  function txt(){return (Q.tr&&L===Q.tr.lang)?Q.tr:Q}
@@ -114,7 +117,12 @@ html[lang=ar] .t h3{font-family:Cairo,sans-serif;font-size:17px}
   document.querySelectorAll(".sw button").forEach(function(b){b.classList.toggle("on",b.dataset.l===L)});
   document.getElementById("eb").textContent=(L==="ar"?"من ":"From ")+(Q.from||"Khalid Naguib");
   document.getElementById("ti").textContent=T.title||Q.title||w.from;
-  document.getElementById("hi").textContent=to?(w.dear+to+w.hi):"";
+  var O=Q.opts||{},grp=O.askName&&!O.anon;
+  document.getElementById("hi").textContent=to&&!grp&&!O.anon?(w.dear+to+w.hi):(grp||O.anon?w.hello:"");
+  var an=document.getElementById("anon");an.hidden=!O.anon;an.textContent=w.anon;
+  document.getElementById("nmbox").hidden=!grp;document.getElementById("nml").textContent=w.name+" *";
+  document.getElementById("rlbox").hidden=!(O.askRole&&!O.anon);document.getElementById("rll").textContent=w.role;
+  var cl=document.getElementById("cl");if(O.closes){var dd=new Date(O.closes+"T12:00:00");cl.hidden=false;cl.textContent=w.closesOn+dd.toLocaleDateString(L==="ar"?"ar-EG":"en-GB",{day:"numeric",month:"long",year:"numeric"})}else cl.hidden=true;
   document.getElementById("intro").innerHTML=(T.intro||Q.intro)?'<p>'+nl(T.intro||Q.intro)+'</p>':'';
   document.getElementById("list").innerHTML=Q.items.map(function(it,i){var q=(T.items[i]||{}).q||it.q;
    if(it.type==="text")return'<div class="q"><p>'+(i+1)+'. '+nl(q)+'</p><textarea data-i="'+i+'" placeholder="'+esc(w.write)+'">'+esc(ANS[i]||"")+'</textarea></div>';
@@ -123,23 +131,28 @@ html[lang=ar] .t h3{font-family:Cairo,sans-serif;font-size:17px}
   document.querySelectorAll(".q textarea").forEach(function(t){t.oninput=function(){ANS[t.dataset.i]=t.value}});
   document.getElementById("note").placeholder=w.note;var go=document.getElementById("go");if(!go.disabled)go.textContent=w.send;
   document.getElementById("done").textContent=w.done;document.getElementById("sg").innerHTML=esc(w.reg)+'<b>'+esc(Q.from||"Khalid Naguib")+'</b>';
-  document.getElementById("bye1").textContent=w.t1+(to?(L==="ar"?"، ":", ")+to:"");document.getElementById("bye2").textContent=w.t2;
+  var nmv=(document.getElementById("nm").value||"").trim(),thx=grp?nmv:(O.anon?"":to);document.getElementById("bye1").textContent=w.t1+(thx?(L==="ar"?"، ":", ")+thx:"");document.getElementById("bye2").textContent=w.t2;
   document.getElementById("sendbox").hidden=false}
  document.querySelectorAll(".sw button").forEach(function(b){b.onclick=function(){if(Q&&Q.tr){L=b.dataset.l;draw()}}});
  if(!ID){document.getElementById("list").innerHTML='<p class="wait">This link is incomplete. · الرابط غير مكتمل.</p>';return}
  fetch(API+"/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:ID})}).then(function(r){return r.json()}).then(function(d){if(!d.items)throw 0;Q=d;
   BASE=isAr(Q.title+Q.intro+(Q.items[0]||{}).q)?"ar":"en";if(Q.tr&&Q.tr.lang===BASE)Q.tr=null;
-  var want=qs.get("lang");L=(Q.tr&&want===Q.tr.lang)?want:BASE;if(!Q.tr)document.querySelector(".sw").classList.add("off");draw();
+  var want=qs.get("lang");L=(Q.tr&&want===Q.tr.lang)?want:BASE;if(!Q.tr)document.querySelector(".sw").classList.add("off");
+  try{var sv=localStorage.getItem("ask_name");if(sv)document.getElementById("nm").value=sv}catch(e){}
+  draw();if(Q.isClosed){document.getElementById("list").innerHTML='<p class="wait">'+esc(W[L].closed)+'</p>';document.getElementById("sendbox").hidden=true;return}
   if(Q.trPending){var n=0,poll=function(){fetch(API+"/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:ID})}).then(function(r){return r.json()}).then(function(d2){if(d2.tr&&d2.tr.lang!==BASE){Q.tr=d2.tr;document.querySelector(".sw").classList.remove("off");if(want===d2.tr.lang)L=want;draw()}else if(d2.trPending&&++n<12)setTimeout(poll,6000)}).catch(function(){})};setTimeout(poll,5000)}})
  .catch(function(){document.getElementById("list").innerHTML='<p class="wait">Could not load. Please open the link again later. · تعذّر التحميل.</p>'});
  document.getElementById("go").onclick=function(){var w=W[L],out=document.getElementById("out"),note=document.getElementById("note").value.trim(),go=this;
   var answers={};Object.keys(ANS).forEach(function(i){var it=Q.items[i],v=ANS[i];if(!v||!String(v).trim())return;if(it.type==="text")answers[i]=v;else{var P=pair(it,+i);answers[i]=v==="A"?(it.type==="custom"?(it.a||P[0]):W.en[it.type][0]):(it.type==="custom"?(it.b||P[1]):W.en[it.type][1])}});
   if(!Object.keys(answers).length&&!note){out.textContent=w.pick;return}
+  var O=Q.opts||{},nm=(document.getElementById("nm").value||"").trim(),rl=(document.getElementById("rl").value||"").trim();
+  if(O.askName&&!O.anon&&!nm){out.textContent=w.nameReq;document.getElementById("nm").focus();return}
+  try{if(nm)localStorage.setItem("ask_name",nm)}catch(e){}
   go.disabled=true;out.textContent=w.sending;
-  fetch(API+"/ask-answer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:ID,answers:answers,note:note,lang:L,who:qs.get("to")||Q.to||""})})
-  .then(function(r){if(!r.ok)throw 0;out.textContent=w.ok;go.textContent=w.sent;var d=document.getElementById("done");d.hidden=false;
+  fetch(API+"/ask-answer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:ID,answers:answers,note:note,lang:L,who:qs.get("to")||Q.to||"",name:nm,role:rl})})
+  .then(function(r){if(r.status===410){out.textContent=w.closed;throw 1}if(!r.ok)throw 0;out.textContent=w.ok;draw();out.textContent=w.ok;go.textContent=w.sent;go.disabled=true;go.textContent=w.sent;var d=document.getElementById("done");d.hidden=false;
    d.onclick=function(){try{window.close()}catch(e){}setTimeout(function(){document.getElementById("bye").style.display="grid"},250)}})
-  .catch(function(){go.disabled=false;out.textContent=w.fail})};
+  .catch(function(e){if(e===1)return;go.disabled=false;out.textContent=w.fail})};
 })();
 </script>
 </body>

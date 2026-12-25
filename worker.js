@@ -355,9 +355,17 @@ export default {
     if (path === "/ask" || path === "/ask-answer") {
       const id = String(body.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 16), st = leadStore(env), Q = id && await st.get("ask:" + id);
       if (!Q) return json({ error: "not found" }, 404);
-      if (path === "/ask") { const { replies, ...pub } = Q; return json(pub); }
+      const O = Q.opts || {}, closed = !!Q.closed || (O.closes && new Date() > new Date(O.closes + "T23:59:59+02:00"));
+      if (path === "/ask") { const { replies, ...pub } = Q; return json({ ...pub, isClosed: closed }); }
+      if (closed) return json({ error: "closed" }, 410);
       const ans = {}; (Q.items || []).forEach((it, i) => { const v = (body.answers || {})[i]; if (v != null && String(v).trim()) ans[i] = String(v).slice(0, it.type === "text" ? 2000 : 40); });
-      Q.replies = [...(Q.replies || []), { who: String(body.who || "").slice(0, 60), at: new Date().toISOString(), answers: ans, note: String(body.note || "").slice(0, 2000), lang: body.lang === "ar" ? "ar" : "en" }].slice(-100);
+      // Who answered: their own typed name (group letter), nobody (anonymous), or the name in the link.
+      const who = O.anon ? "" : O.askName ? String(body.name || "").trim().slice(0, 60) : String(body.who || "").slice(0, 60);
+      if (O.askName && !O.anon && !who) return json({ error: "name needed" }, 400);
+      const role = O.askRole && !O.anon ? String(body.role || "").trim().slice(0, 80) : "";
+      let reps = Q.replies || [];
+      if (O.oneEach && who) reps = reps.filter(r => String(r.who || "").trim().toLowerCase() !== who.toLowerCase()); // newer answer replaces the same person's older one
+      Q.replies = [...reps, { who, role, at: new Date().toISOString(), answers: ans, note: String(body.note || "").slice(0, 2000), lang: body.lang === "ar" ? "ar" : "en" }].slice(-200);
       await st.put("ask:" + id, Q); return json({ ok: true });
     }
     // Tender letter: the page reads one letter by its id, and sends back Interested / Not interested.
@@ -401,6 +409,7 @@ ${KB()}`, { type: "ARRAY", items: { type: "OBJECT", properties: { id: { type: "S
         const items = (Array.isArray(body.items) ? body.items : []).slice(0, 30).map(x => ({ q: String(x.q || "").slice(0, 400), type: T.includes(x.type) ? x.type : "yn", a: String(x.a || "").slice(0, 30), b: String(x.b || "").slice(0, 30) })).filter(x => x.q);
         if (!items.length) return json({ error: "add at least one question" }, 400);
         const Q = { title: String(body.title || "").slice(0, 160), intro: String(body.intro || "").slice(0, 2000), items, to: String(body.to || "").slice(0, 60), from: String(body.from || "Khalid Naguib").slice(0, 60), at: new Date().toISOString(), tr: null };
+        const o = body.opts || {}; Q.opts = { askName: !!o.askName, anon: !!o.anon, oneEach: o.oneEach !== false, askRole: !!o.askRole, closes: /^\d{4}-\d{2}-\d{2}$/.test(o.closes || "") ? o.closes : "" };
         const into = body.translate === "ar" ? "Arabic (Modern Standard)" : body.translate === "en" ? "English" : "";
         const id = [...crypto.getRandomValues(new Uint8Array(6))].map(b => b.toString(36).padStart(2, "0")).join("").slice(0, 10);
         const st = leadStore(env); Q.trPending = !!into; await st.put("ask:" + id, { id, ...Q }); await st.put("ask-index", [id, ...((await st.get("ask-index")) || [])].slice(0, 40));
@@ -421,6 +430,12 @@ ${JSON.stringify({ title: Q.title, intro: Q.intro, items: items.map(x => ({ q: x
         const st = leadStore(env), out = [];
         for (const id of ((await st.get("ask-index")) || []).slice(0, 30)) { const Q = await st.get("ask:" + id); if (Q) out.push(Q); }
         return json({ asks: out });
+      }
+      if (path === "/admin/ask-close") {
+        const id = String(body.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 16), st = leadStore(env), Q = id && await st.get("ask:" + id);
+        if (!Q) return json({ error: "not found" }, 404);
+        Q.closed = !!body.closed; if (!Q.closed && Q.opts && Q.opts.closes && new Date() > new Date(Q.opts.closes + "T23:59:59+02:00")) Q.opts.closes = "";
+        await st.put("ask:" + id, Q); return json({ ok: true, closed: Q.closed });
       }
       if (path === "/admin/ask-delete" || path === "/admin/ask-reply-delete") {
         const st = leadStore(env), id = String(body.id || "").replace(/[^a-z0-9]/gi, ""), Q = await st.get("ask:" + id);
