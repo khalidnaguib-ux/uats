@@ -192,8 +192,13 @@ const SOURCES = [
  ["Brochure · Sales center", "Brochure · Sales center", "QR printed in the project brochure"],
 ];
 let src = new URLSearchParams(location.search).get("src") || LS.get("wa_src", "");
+// Older copies of the presentation (an exported PowerPoint and a video made from it) carry a QR labelled "Wael meeting":
+// show it as "Presentation", like the current deck's QR, on new scans and on chats already saved on a phone.
+if (/^wael meeting$/i.test(src)) src = "Presentation";
 let msgs = LS.get("wa_msgs", []);          // {role, content, at}
 let leads = LS.get("wa_leads", {});        // id -> lead
+Object.values(leads).forEach(x => { if (/^wael meeting$/i.test(x.src || "")) x.src = "Presentation"; }); LS.set("wa_leads", leads);
+if (/^wael meeting$/i.test(LS.get("wa_src", ""))) LS.set("wa_src", "Presentation");
 let me = LS.get("wa_me", {});
 // On real WhatsApp the sender's number arrives with every message. The demo gives each client a made-up Egyptian number.
 function newWa() { const d = () => Math.floor(Math.random() * 10); return "+20 1" + "0125"[Math.floor(Math.random() * 4)] + " " + [d(), d(), d(), d()].join("") + " " + [d(), d(), d(), d()].join(""); }
