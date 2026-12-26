@@ -334,6 +334,79 @@ async function reSaveLead(env, body) {
   await st.put("re-leads", all); return { ok: true };
 }
 
+// ---- Answers email for the tender letters: when every expected person has answered, one email with all answers goes
+// to the address set in the radar. It is sent from the owner's Gmail by a small Google Apps Script that only accepts
+// requests carrying this robot's key (the key lives only here and in that script, never in the public code).
+async function mailCfg(st) {
+  const m = (await st.get("tl-mail")) || {};
+  if (!m.key) { m.key = [...crypto.getRandomValues(new Uint8Array(18))].map(b => b.toString(36).padStart(2, "0")).join(""); await st.put("tl-mail", m); }
+  return m;
+}
+const nmz = s => String(s || "").split("|")[0].toLowerCase().replace(/^(eng|mr|mrs|ms|dr)\.?\s+/, "").replace(/[^a-z\u0621-\u064a]/g, "");
+const sameP = (who, e) => { const a = nmz(who), b = nmz(e); return !!a && !!b && (a.includes(b) || b.includes(a)); };
+async function tlRound(st, expect) {
+  const got = {}, items = {};
+  for (const id of ((await st.get("tl-index")) || []).slice(0, 20)) {
+    const L = await st.get("tl:" + id); if (!L) continue;
+    for (const r of (L.replies || [])) for (const e of expect) if (sameP(r.who, e) && (!got[e] || got[e].at < r.at)) {
+      got[e] = { at: r.at, answers: r.answers || {}, note: r.note || "", who: String(r.who || e).split("|")[0] };
+      (L.items || []).forEach(x => { if (!items[x.id]) items[x.id] = { title: x.title, client: x.client || "", deadline: x.deadline || "" }; });
+    }
+  }
+  return { got, items, waiting: expect.filter(e => !got[e]) };
+}
+const hesc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function tlMailHtml(round, expect, test) {
+  const ids = Object.keys(round.items).filter(k => expect.some(e => round.got[e] && round.got[e].answers[k]));
+  const yesN = k => expect.filter(e => round.got[e] && round.got[e].answers[k] === "yes").length;
+  ids.sort((a, b) => yesN(b) - yesN(a) || String(round.items[a].deadline).localeCompare(String(round.items[b].deadline)));
+  const td = 'style="border:1px solid #ddd;padding:7px 9px;vertical-align:top;font-size:14px"';
+  const cell = v => v === "yes" ? `<td ${td.replace('"', '"background:#e8f6ee;color:#1e7a45;font-weight:600;')}>✓ Interested</td>` : v === "no" ? `<td ${td.replace('"', '"color:#777;')}>✗ Not</td>` : `<td ${td.replace('"', '"color:#bbb;')}>–</td>`;
+  const head = `<tr style="background:#f3f4f6"><th ${td}>Tender</th>${expect.map(e => `<th ${td}>${hesc(round.got[e] ? round.got[e].who : e)}</th>`).join("")}<th ${td}>Interested</th></tr>`;
+  const rows = ids.map(k => { const it = round.items[k]; return `<tr><td ${td}><b>${hesc(it.title)}</b>${it.client || it.deadline ? `<br><span style="color:#666;font-size:12.5px">${hesc([it.client, it.deadline && "closes " + it.deadline].filter(Boolean).join(" · "))}</span>` : ""}</td>${expect.map(e => cell(round.got[e] && round.got[e].answers[k])).join("")}<td ${td}><b>${yesN(k)} / ${expect.length}</b></td></tr>`; }).join("");
+  const notes = expect.filter(e => round.got[e] && round.got[e].note).map(e => `<p style="margin:6px 0"><b>${hesc(round.got[e].who)}:</b> ${hesc(round.got[e].note)}</p>`).join("");
+  return `<div style="font-family:Arial,Helvetica,sans-serif;color:#1d1d1f;max-width:760px">
+${test ? '<p style="background:#fff3cd;padding:8px 10px;border-radius:6px"><b>TEST EMAIL</b> with sample answers. The real email is sent when everyone has answered.</p>' : ""}
+<h2 style="margin:0 0 4px">Tender answers: Interested / Not interested</h2>
+<p style="margin:0 0 4px;color:#555" dir="rtl">إجابات المناقصات: مهتم / غير مهتم</p>
+<p style="color:#555;margin:8px 0 12px">${round.waiting.length ? `Answered: ${expect.length - round.waiting.length} of ${expect.length}. Still waiting for: ${hesc(round.waiting.join(", "))}.` : `All ${expect.length} have answered.`} Tenders with the most interest are first.</p>
+<table style="border-collapse:collapse;width:100%">${head}${rows || `<tr><td ${td} colspan="${expect.length + 2}">No answers yet.</td></tr>`}</table>
+${notes ? `<h3 style="margin:16px 0 4px">Comments</h3>${notes}` : ""}
+<p style="color:#999;font-size:12px;margin-top:18px">Sent by Tender Radar (prepared by Khalid Naguib) ${test ? "as a test" : "when everyone had answered"}.</p></div>`;
+}
+async function tlMailSend(m, subject, html) {
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(m.url || "")) throw new Error("the Google script link is missing or wrong");
+  if (!/^[^@\s,]+@[^@\s,]+\.[^@\s,]+(\s*,\s*[^@\s,]+@[^@\s,]+\.[^@\s,]+)*$/.test(m.to || "")) throw new Error("the 'send to' email address is missing or wrong");
+  const r = await fetch(m.url, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ key: m.key, to: m.to, subject, html }), redirect: "follow" });
+  const t = (await r.text()).trim();
+  if (!/^ok/.test(t)) throw new Error(/wrong key/.test(t) ? "the script has an old key: copy the script again" : /<html|<!doctype/i.test(t) ? "Google refused: check the script was deployed for 'Anyone'" : "the script said: " + t.slice(0, 80));
+}
+const tlSig = (round, expect) => hash32(JSON.stringify(expect.map(e => [round.got[e].answers, round.got[e].note])));
+const hash32 = t => { let h = 5381; for (const c of t) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
+async function tlAutoMail(env) {
+  const st = leadStore(env), m = await mailCfg(st);
+  if (!m.auto || !m.url || !m.to || !(m.expect || []).length) return;
+  const round = await tlRound(st, m.expect); if (round.waiting.length) return;
+  const sig = tlSig(round, m.expect); if (m.sentSig === sig) return;   // same answers as last email: nothing to send
+  try {
+    await tlMailSend(m, (m.sentSig ? "Updated: " : "") + "Tender answers from " + m.expect.length + " people · Interested / Not interested", tlMailHtml(round, m.expect, false));
+    Object.assign(m, { sentSig: sig, sentAt: new Date().toISOString(), sentTo: m.to, lastError: "" });
+  } catch (e) { m.lastError = String(e.message || e).slice(0, 160); m.errorAt = new Date().toISOString(); }
+  await st.put("tl-mail", m);
+}
+const SCRIPT = key => `// Tender Radar: sends the tender answers email from your Gmail.
+// It only works for requests that carry this key, which only your radar robot knows.
+const KEY = "${key}";
+function doPost(e) {
+  var d = JSON.parse(e.postData.contents);
+  if (d.key !== KEY) return ContentService.createTextOutput("wrong key");
+  var to = String(d.to || "").trim();
+  if (!/^[^@\\s,]+@[^@\\s,]+\\.[^@\\s,]+(\\s*,\\s*[^@\\s,]+@[^@\\s,]+\\.[^@\\s,]+)*$/.test(to)) return ContentService.createTextOutput("bad address");
+  MailApp.sendEmail({ to: to, subject: String(d.subject || "").slice(0, 200), htmlBody: String(d.html || ""), name: "Khalid Naguib" });
+  return ContentService.createTextOutput("ok");
+}
+`;
+
 export default {
   async fetch(request, env, ctx) {
     const origin = request.headers.get("Origin") || "";
@@ -389,6 +462,7 @@ export default {
       L.replies = [...(L.replies || []), { who: String(body.who || "").slice(0, 60), at: L.answeredAt, answers: ans, note: L.note, lang: L.lang }].slice(-50);
       await st.put("tl:" + id, L);
       const idx = (await st.get("tl-index")) || []; await st.put("tl-index", [id, ...idx.filter(x => x !== id)].slice(0, 20));
+      ctx.waitUntil(tlAutoMail(env).catch(() => {}));   // last expected person answered: the answers email goes out
       return json({ ok: true });
     }
     if (path.startsWith("/admin/")) {
@@ -461,6 +535,34 @@ ${JSON.stringify({ title: Q.title, intro: Q.intro, items: items.map(x => ({ q: x
         L.replies = (L.replies || []).filter(r => r.at !== body.at);
         if (L.answeredAt === body.at || !L.replies.length) { const last = L.replies[L.replies.length - 1]; L.answers = last ? last.answers : {}; L.note = last ? last.note : ""; L.answeredAt = last ? last.at : ""; }
         await st.put("tl:" + id, L); return json({ ok: true });
+      }
+      if (path.startsWith("/admin/mail-")) {
+        const st = leadStore(env), m = await mailCfg(st);
+        if (path === "/admin/mail-set") {
+          if (typeof body.to === "string") m.to = body.to.trim().slice(0, 200);
+          if (typeof body.url === "string") m.url = body.url.trim().slice(0, 300);
+          if (Array.isArray(body.expect)) m.expect = body.expect.map(x => String(x || "").trim().slice(0, 60)).filter(Boolean).slice(0, 12);
+          if (typeof body.auto === "boolean") m.auto = body.auto;
+          if (body.resend) m.sentSig = "";
+          await st.put("tl-mail", m);
+        }
+        if (path === "/admin/mail-test" || path === "/admin/mail-send") {
+          const exp = (m.expect || []).length ? m.expect : ["Person 1", "Person 2"];
+          let round = await tlRound(st, exp);
+          if (path === "/admin/mail-test") {   // sample answers on real tender titles, clearly marked as a test
+            const ks = Object.keys(round.items).slice(0, 4), items = ks.length ? round.items : { a: { title: "Sample tender A", client: "Sample client", deadline: "2027-01-31" }, b: { title: "Sample tender B", client: "", deadline: "" } };
+            const keys = Object.keys(items).slice(0, 4), got = {};
+            exp.forEach((e, i) => { got[e] = { who: e, at: "", note: i === 0 ? "Sample comment." : "", answers: Object.fromEntries(keys.map((k, j) => [k, (i + j) % 3 ? "yes" : "no"])) }; });
+            round = { got, items: Object.fromEntries(keys.map(k => [k, items[k]])), waiting: [] };
+          }
+          try { await tlMailSend(m, (path === "/admin/mail-test" ? "TEST · " : "") + "Tender answers · Interested / Not interested", tlMailHtml(round, exp, path === "/admin/mail-test"));
+            if (path === "/admin/mail-send") Object.assign(m, { sentAt: new Date().toISOString(), sentTo: m.to, lastError: "", sentSig: round.waiting.length ? m.sentSig : tlSig(round, exp) });
+            m.testAt = path === "/admin/mail-test" ? new Date().toISOString() : m.testAt; await st.put("tl-mail", m);
+          } catch (e) { return json({ error: String(e.message || e).slice(0, 200) }, 400); }
+        }
+        const round = await tlRound(st, m.expect || []);
+        return json({ to: m.to || "", url: m.url || "", expect: m.expect || [], auto: m.auto !== false && !!m.auto, sentAt: m.sentAt || "", sentTo: m.sentTo || "", testAt: m.testAt || "",
+          lastError: m.lastError || "", answered: (m.expect || []).filter(e => round.got[e]).map(e => ({ name: e, at: round.got[e].at })), waiting: round.waiting, script: SCRIPT(m.key) });
       }
       if (path === "/admin/tender-letters") {
         const st = leadStore(env), idx = (await st.get("tl-index")) || [], out = [];
