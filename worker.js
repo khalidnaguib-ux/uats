@@ -353,7 +353,7 @@ async function mailCfg(st) {
   // Live from the start (owner's choice, 26 Dec 2026): United ATS tenders inbox, the four people, automatic.
   if (!m.to) { m.to = "tender@unitedats.com"; ch = true; }
   if (!(m.expect || []).length) { m.expect = ["Mr. Reda", "Eng. Habib", "Mr. Abdul Rahman Hashem", "Mr. Mohamed Shehta"]; ch = true; }
-  if (m.auto === undefined) { m.auto = true; ch = true; }
+  if (m.auto === undefined) { m.auto = false; ch = true; }   // automatic Gmail sending is for later; now: alert + you send it
   if (ch) await st.put("tl-mail", m);
   return m;
 }
@@ -401,11 +401,41 @@ async function tlMailSend(m, subject, html) {
 }
 const tlSig = (round, expect) => hash32(JSON.stringify(expect.map(e => [round.got[e].answers, round.got[e].note])));
 const hash32 = t => { let h = 5381; for (const c of t) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
+// Plain-text version, for the email you open in your own mail app and send yourself.
+function tlMailText(round, expect) {
+  const isReda = e => /reda|رضا/i.test(String(e) + " " + ((round.got[e] || {}).who || ""));
+  expect = [...expect.filter(isReda), ...expect.filter(e => !isReda(e))];
+  const who = e => (round.got[e] ? round.got[e].who : e);
+  const ids = Object.keys(round.items).filter(k => expect.some(e => round.got[e] && round.got[e].answers[k]));
+  const yesN = k => expect.filter(e => round.got[e] && round.got[e].answers[k] === "yes").length;
+  ids.sort((a, b) => yesN(b) - yesN(a) || String(round.items[a].deadline).localeCompare(String(round.items[b].deadline)));
+  const lines = ["Dear Tenders team,", "", "Here are the answers to the tender letter (Interested / Not interested).",
+    round.waiting.length ? `Answered: ${expect.length - round.waiting.length} of ${expect.length}. Still waiting for: ${round.waiting.join(", ")}.` : `All ${expect.length} have answered: ${expect.map(who).join(", ")}.`,
+    "Tenders with the most interest are first.", ""];
+  ids.forEach((k, i) => { const it = round.items[k];
+    lines.push(`${i + 1}. ${it.title}`);
+    if (it.client || it.deadline) lines.push("   " + [it.client, it.deadline && "closes " + it.deadline].filter(Boolean).join(" · "));
+    lines.push(`   Interested ${yesN(k)}/${expect.length}: ` + expect.map(e => who(e) + " " + (!round.got[e] || !round.got[e].answers[k] ? "–" : round.got[e].answers[k] === "yes" ? "✓" : "✗")).join(" · "), ""); });
+  const notes = expect.filter(e => round.got[e] && round.got[e].note);
+  if (notes.length) { lines.push("Comments"); notes.forEach(e => lines.push(`${who(e)}: ${round.got[e].note}`)); lines.push(""); }
+  lines.push("Best regards,", "Khalid Naguib");
+  return lines.join("\n");
+}
 async function tlAutoMail(env) {
   const st = leadStore(env), m = await mailCfg(st);
-  if (!m.auto || !m.url || !m.to || !(m.expect || []).length) return;
+  if (!m.to || !(m.expect || []).length) return;
   const round = await tlRound(st, m.expect); if (round.waiting.length) return;
-  const sig = tlSig(round, m.expect); if (m.sentSig === sig) return;   // same answers as last email: nothing to send
+  const sig = tlSig(round, m.expect);
+  // Without the Google script: a phone alert that everyone has answered; the email is ready in the radar to send yourself.
+  if (!m.url || !m.auto) {
+    if (m.readySig === sig) return;
+    m.readySig = sig; m.readyAt = new Date().toISOString(); await st.put("tl-mail", m);
+    const body = "All " + m.expect.length + " answered the tender letter. Open the radar to send the email to " + m.to;
+    try { const req = new Request("https://tender-radar.gangahoria.workers.dev/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: m.key, body }) });
+      await (env.RADAR ? env.RADAR.fetch(req) : fetch(req)); } catch (e) {}
+    return;
+  }
+  if (m.sentSig === sig) return;   // same answers as last email: nothing to send
   try {
     await tlMailSend(m, (m.sentSig ? "Updated: " : "") + "Tender answers from " + m.expect.length + " people · Interested / Not interested", tlMailHtml(round, m.expect, false));
     Object.assign(m, { sentSig: sig, sentAt: new Date().toISOString(), sentTo: m.to, lastError: "" });
@@ -579,7 +609,11 @@ ${JSON.stringify({ title: Q.title, intro: Q.intro, items: items.map(x => ({ q: x
           } catch (e) { return json({ error: String(e.message || e).slice(0, 200) }, 400); }
         }
         const round = await tlRound(st, m.expect || []);
-        return json({ to: m.to || "", url: m.url || "", expect: m.expect || [], auto: m.auto !== false && !!m.auto, sentAt: m.sentAt || "", sentTo: m.sentTo || "", testAt: m.testAt || "",
+        if (path === "/admin/mail-draft") {   // the email to open in your own mail app, or to copy into Gmail
+          if (body.done) { m.doneSig = tlSig(round, m.expect || []); m.doneAt = new Date().toISOString(); await st.put("tl-mail", m); }
+          return json({ to: m.to || "", subject: "Tender answers · Interested / Not interested", text: tlMailText(round, m.expect || []), html: tlMailHtml(round, m.expect || [], false), waiting: round.waiting });
+        }
+        return json({ doneAt: m.doneAt || "", readyAt: m.readyAt || "", to: m.to || "", url: m.url || "", expect: m.expect || [], auto: m.auto !== false && !!m.auto, sentAt: m.sentAt || "", sentTo: m.sentTo || "", testAt: m.testAt || "",
           lastError: m.lastError || "", answered: (m.expect || []).filter(e => round.got[e]).map(e => ({ name: e, at: round.got[e].at })), waiting: round.waiting, script: SCRIPT(m.key) });
       }
       // Recently deleted letters (kept 30 days) and Restore.
