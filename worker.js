@@ -366,6 +366,9 @@ async function tlRound(st, expect) {
 }
 const hesc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 function tlMailHtml(round, expect, test) {
+  // The founder, Mr. Reda, always comes first (first column and first comment), then the others in their order.
+  const isReda = e => /reda|رضا/i.test(String(e) + " " + ((round.got[e] || {}).who || ""));
+  expect = [...expect.filter(isReda), ...expect.filter(e => !isReda(e))];
   const ids = Object.keys(round.items).filter(k => expect.some(e => round.got[e] && round.got[e].answers[k]));
   const yesN = k => expect.filter(e => round.got[e] && round.got[e].answers[k] === "yes").length;
   ids.sort((a, b) => yesN(b) - yesN(a) || String(round.items[a].deadline).localeCompare(String(round.items[b].deadline)));
