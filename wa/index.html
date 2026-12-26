@@ -357,7 +357,8 @@ function gotLead(l) {
  const clean = Object.fromEntries(Object.entries(l).filter(([, v]) => v && String(v).trim()));
  const person = {}, req = {}; Object.entries(clean).forEach(([k, v]) => { if (REQ.includes(k)) req[k] = v; else person[k] = v; });
  if (!req.team) req.team = "Sales team";
- const oldR = old.first ? reqsOf(old) : [], hit = oldR.find(r => rkey(r) === rkey(req)) || (!req.project && !req.region && oldR.find(r => r.team === req.team));
+ // Same team and one of the two has no project yet (it was still being worked out): the same request, filled in.
+ const oldR = old.first ? reqsOf(old) : [], hit = oldR.find(r => rkey(r) === rkey(req)) || oldR.find(r => r.team === req.team && (!r.project || !req.project));
  const newReq = !hit && oldR.length > 0;
  req.at = Date.now(); req.first = hit ? hit.first : Date.now();
  const reqs = hit ? oldR.map(r => r === hit ? { ...r, ...req } : r) : oldR.concat([req]);
