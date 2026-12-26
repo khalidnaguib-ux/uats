@@ -399,7 +399,7 @@ async function tlMailSend(m, subject, html) {
   const t = (await r.text()).trim();
   if (!/^ok/.test(t)) throw new Error(/wrong key/.test(t) ? "the script has an old key: copy the script again" : /<html|<!doctype/i.test(t) ? "Google refused: check the script was deployed for 'Anyone'" : "the script said: " + t.slice(0, 80));
 }
-const tlSig = (round, expect) => hash32(JSON.stringify(expect.map(e => [round.got[e].answers, round.got[e].note])));
+const tlSig = (round, expect) => hash32(JSON.stringify(expect.map(e => [(round.got[e] || {}).answers || null, (round.got[e] || {}).note || ""])));
 const hash32 = t => { let h = 5381; for (const c of t) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
 // Plain-text version, for the email you open in your own mail app and send yourself.
 function tlMailText(round, expect) {
