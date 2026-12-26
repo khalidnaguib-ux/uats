@@ -348,7 +348,13 @@ async function trashPut(st, key, data, label) {
 }
 async function mailCfg(st) {
   const m = (await st.get("tl-mail")) || {};
-  if (!m.key) { m.key = [...crypto.getRandomValues(new Uint8Array(18))].map(b => b.toString(36).padStart(2, "0")).join(""); await st.put("tl-mail", m); }
+  let ch = false;
+  if (!m.key) { m.key = [...crypto.getRandomValues(new Uint8Array(18))].map(b => b.toString(36).padStart(2, "0")).join(""); ch = true; }
+  // Live from the start (owner's choice, 26 Dec 2026): United ATS tenders inbox, the four people, automatic.
+  if (!m.to) { m.to = "tender@unitedats.com"; ch = true; }
+  if (!(m.expect || []).length) { m.expect = ["Mr. Reda", "Eng. Habib", "Mr. Abdul Rahman Hashem", "Mr. Mohamed Shehta"]; ch = true; }
+  if (m.auto === undefined) { m.auto = true; ch = true; }
+  if (ch) await st.put("tl-mail", m);
   return m;
 }
 const nmz = s => String(s || "").split("|")[0].toLowerCase().replace(/^(eng|mr|mrs|ms|dr)\.?\s+/, "").replace(/[^a-z\u0621-\u064a]/g, "");
