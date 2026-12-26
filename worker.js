@@ -117,6 +117,11 @@ const FB_PROJECT = "tender-radar-30df4";
 export class LeadStore extends DurableObject {
   async get(k) { return (await this.ctx.storage.get(k)) ?? null; }
   async put(k, v) { await this.ctx.storage.put(k, v); }
+  // For undoing deletes: whole-store copy, write back, and Cloudflare's 30-day point-in-time recovery.
+  async dump() { return Object.fromEntries(await this.ctx.storage.list()); }
+  async load(o) { const e = Object.entries(o); for (let i = 0; i < e.length; i += 100) await this.ctx.storage.put(Object.fromEntries(e.slice(i, i + 100))); }
+  async bookmarkAt(ms) { return await this.ctx.storage.getBookmarkForTime(ms); }
+  async restoreTo(bm) { await this.ctx.storage.onNextSessionRestoreBookmark(bm); this.ctx.abort(); }
 }
 const leadStore = env => env.LEADS.get(env.LEADS.idFromName("main"));
 const KB = () => SYSTEM.slice(SYSTEM.indexOf("COMPANY CONTENT"));
@@ -337,6 +342,10 @@ async function reSaveLead(env, body) {
 // ---- Answers email for the tender letters: when every expected person has answered, one email with all answers goes
 // to the address set in the radar. It is sent from the owner's Gmail by a small Google Apps Script that only accepts
 // requests carrying this robot's key (the key lives only here and in that script, never in the public code).
+async function trashPut(st, key, data, label) {
+  if (!data) return; const T = ((await st.get("trash")) || []).filter(x => Date.now() - new Date(x.at) < 30 * 864e5);
+  T.unshift({ key, at: new Date().toISOString(), label, data }); await st.put("trash", T.slice(0, 30));
+}
 async function mailCfg(st) {
   const m = (await st.get("tl-mail")) || {};
   if (!m.key) { m.key = [...crypto.getRandomValues(new Uint8Array(18))].map(b => b.toString(36).padStart(2, "0")).join(""); await st.put("tl-mail", m); }
@@ -525,13 +534,13 @@ ${JSON.stringify({ title: Q.title, intro: Q.intro, items: items.map(x => ({ q: x
       if (path === "/admin/ask-delete" || path === "/admin/ask-reply-delete") {
         const st = leadStore(env), id = String(body.id || "").replace(/[^a-z0-9]/gi, ""), Q = await st.get("ask:" + id);
         if (!Q) return json({ ok: true });
-        if (path === "/admin/ask-delete") { await st.put("ask:" + id, null); await st.put("ask-index", ((await st.get("ask-index")) || []).filter(x => x !== id)); return json({ ok: true }); }
+        if (path === "/admin/ask-delete") { await trashPut(st, "ask:" + id, Q, Q.title || "Question letter"); await st.put("ask:" + id, null); await st.put("ask-index", ((await st.get("ask-index")) || []).filter(x => x !== id)); return json({ ok: true }); }
         Q.replies = (Q.replies || []).filter(r => r.at !== body.at); await st.put("ask:" + id, Q); return json({ ok: true });
       }
       if (path === "/admin/tender-letter-delete" || path === "/admin/tender-reply-delete") {
         const st = leadStore(env), id = String(body.id || "").replace(/[^a-z0-9]/gi, ""), L = await st.get("tl:" + id);
         if (!L) return json({ ok: true });
-        if (path === "/admin/tender-letter-delete") { await st.put("tl:" + id, null); await st.put("tl-index", ((await st.get("tl-index")) || []).filter(x => x !== id)); return json({ ok: true }); }
+        if (path === "/admin/tender-letter-delete") { await trashPut(st, "tl:" + id, L, "Tender letter (" + (L.items || []).length + " tenders, " + (L.replies || []).length + " replies)"); await st.put("tl:" + id, null); await st.put("tl-index", ((await st.get("tl-index")) || []).filter(x => x !== id)); return json({ ok: true }); }
         L.replies = (L.replies || []).filter(r => r.at !== body.at);
         if (L.answeredAt === body.at || !L.replies.length) { const last = L.replies[L.replies.length - 1]; L.answers = last ? last.answers : {}; L.note = last ? last.note : ""; L.answeredAt = last ? last.at : ""; }
         await st.put("tl:" + id, L); return json({ ok: true });
@@ -563,6 +572,35 @@ ${JSON.stringify({ title: Q.title, intro: Q.intro, items: items.map(x => ({ q: x
         const round = await tlRound(st, m.expect || []);
         return json({ to: m.to || "", url: m.url || "", expect: m.expect || [], auto: m.auto !== false && !!m.auto, sentAt: m.sentAt || "", sentTo: m.sentTo || "", testAt: m.testAt || "",
           lastError: m.lastError || "", answered: (m.expect || []).filter(e => round.got[e]).map(e => ({ name: e, at: round.got[e].at })), waiting: round.waiting, script: SCRIPT(m.key) });
+      }
+      // Recently deleted letters (kept 30 days) and Restore.
+      if (path === "/admin/trash-list") { const T = ((await leadStore(env).get("trash")) || []).filter(x => Date.now() - new Date(x.at) < 30 * 864e5); return json({ trash: T.map(({ data, ...x }) => x) }); }
+      if (path === "/admin/trash-restore") {
+        const st = leadStore(env), T = (await st.get("trash")) || [], x = T.find(t => t.key === body.key && t.at === body.at);
+        if (!x) return json({ error: "not in Recently deleted" }, 404);
+        await st.put(x.key, x.data); const ix = x.key.startsWith("tl:") ? "tl-index" : "ask-index", id = x.key.split(":")[1];
+        await st.put(ix, [id, ...((await st.get(ix)) || []).filter(k => k !== id)].slice(0, 40)); await st.put("trash", T.filter(t => t !== x));
+        return json({ ok: true });
+      }
+      // Letters deleted before Recently deleted existed: roll a copy back to a time before the delete (Cloudflare keeps
+      // 30 days of history), take back only the letters that are gone now, and keep everything else as it is now.
+      if (path === "/admin/undo-delete") {
+        const at = Date.parse(body.at || ""); if (!(at > Date.now() - 29 * 864e5 && at < Date.now() - 60e3)) return json({ error: "time must be in the last 29 days" }, 400);
+        const now = await leadStore(env).dump();
+        const stash = env.LEADS.get(env.LEADS.idFromName("stash")); await stash.load({ ...now, "__stash_at": new Date().toISOString() });   // safety copy first
+        const bm = await leadStore(env).bookmarkAt(at);
+        try { await leadStore(env).restoreTo(bm); } catch (e) {}                 // the store restarts in the past
+        const old = await leadStore(env).dump(), merged = {}, back = [];
+        for (const [k, v] of Object.entries(now)) {
+          if ((k.startsWith("tl:") || k.startsWith("ask:")) && v == null && old[k]) { back.push(k); continue; }   // deleted since then: take it back
+          merged[k] = v;                                                             // everything else: as it is now
+        }
+        for (const k of Object.keys(old)) if ((k.startsWith("tl:") || k.startsWith("ask:")) && !(k in now) && old[k]) back.push(k);
+        for (const ix of ["tl-index", "ask-index"]) { const pre = ix === "tl-index" ? "tl:" : "ask:", ids = back.filter(k => k.startsWith(pre)).map(k => k.slice(pre.length));
+          merged[ix] = [...ids, ...((now[ix]) || [])].filter((v, i, a) => a.indexOf(v) === i).slice(0, 40); }
+        for (const k of Object.keys(old)) if (!(k in merged) && !back.includes(k)) merged[k] = null;   // gone now: stays gone
+        await leadStore(env).load(merged);
+        return json({ ok: true, restored: back.map(k => ({ key: k, title: k.startsWith("tl:") ? "Tender letter, " + ((old[k].replies || []).length) + " replies" : (old[k].title || "Question letter") })) });
       }
       if (path === "/admin/tender-letters") {
         const st = leadStore(env), idx = (await st.get("tl-index")) || [], out = [];
