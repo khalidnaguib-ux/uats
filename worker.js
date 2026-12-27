@@ -574,7 +574,15 @@ export default {
       if (!(await ownerOk(request))) return json({ error: "not allowed" }, 401);
       if (path === "/admin/re-leads") return json({ leads: Object.values((await leadStore(env).get("re-leads")) || {}), kb: await reKB(env), last: await leadStore(env).get("re-kb-last") });
       if (path === "/admin/re-refresh") return json(await reRefresh(env));
-      if (path === "/admin/leads") return json({ leads: Object.values((await leadStore(env).get("leads")) || {}) });
+      if (path === "/admin/leads") {
+        // Older WhatsApp-demo enquiries (saved before they were labelled): mark them [Demo] too.
+        const st = leadStore(env), all = (await st.get("leads")) || {}; let ch = false;
+        for (const x of Object.values(all)) if (String(x.id || "").startsWith("wa-") && !/^\[Demo\]/.test(x.name || "")) {
+          x.name = "[Demo] " + (x.name || "New contact"); x.demo = true; x.phone = x.phone || String(x.contact || "").replace(/\s*\(WhatsApp demo\)/, "");
+          if (!/^\[WhatsApp demo/.test(x.summary || "")) x.summary = "[WhatsApp demo, made-up number] " + (x.summary || ""); ch = true; }
+        if (ch) await st.put("leads", all);
+        return json({ leads: Object.values(all) });
+      }
       if (path === "/admin/tender-letter") {
         const items = (Array.isArray(body.tenders) ? body.tenders : []).slice(0, 25).map(t => ({ id: String(t.id || "").slice(0, 60), title: String(t.title || "").slice(0, 220),
           client: String(t.client || "").slice(0, 140), deadline: String(t.deadline || "").slice(0, 10), fit: String(t.fit || ""), link: String(t.link || "").slice(0, 400),
