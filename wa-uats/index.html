@@ -332,8 +332,12 @@ async function ask(text) {
  busy = false; $("send").disabled = false;
  // The lead is worked out separately, in the background, so the reply never waits for it.
  { // the number is already known, so every chat is a lead from the first message
-  fetch(WORKER + "/ua/extract", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: msgs.slice(-24).map(m => ({ role: m.role, content: m.content })) }) })
-   .then(r => r.json()).then(d => { if (d.lead) gotLead(d.lead); }).catch(() => {});
+  // The free AI is sometimes busy: try once more after a few seconds, so no detail is missed.
+  const body = JSON.stringify({ messages: msgs.slice(-24).map(m => ({ role: m.role, content: m.content })) });
+  const getLead = n => fetch(WORKER + "/ua/extract", { method: "POST", headers: { "Content-Type": "application/json" }, body })
+   .then(r => r.json()).then(d => { if (d.lead) gotLead(d.lead); else if (n) setTimeout(() => getLead(n - 1), 4000); })
+   .catch(() => { if (n) setTimeout(() => getLead(n - 1), 4000); });
+  getLead(1);
  }
 }
 
