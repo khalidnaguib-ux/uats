@@ -336,10 +336,12 @@ async function uaSaveLead(env, body) {
   const msgs = (Array.isArray(body.messages) ? body.messages : []).slice(-30).map(m => ({ role: m.role === "user" ? "visitor" : "assistant", text: String(m.content || "").slice(0, 600) }));
   const str = (v, n) => String(v || "").slice(0, n);
   all[id] = { ...old, id, contact: wa + " (WhatsApp demo)", channel: "WhatsApp demo", source: str(body.src || old.source, 40),
-    name: str(L.name || old.name, 80), organisation: str(L.organisation || old.organisation, 120), country: str(L.region || old.country, 60), email: str(L.email || old.email, 120),
+    name: (str(L.name || old.name, 80).replace(/^\[Demo\]\s*/, "") ? "[Demo] " + str(L.name || old.name, 80).replace(/^\[Demo\]\s*/, "") : "[Demo] New contact"), organisation: str(L.organisation || old.organisation, 120), country: str(L.region || old.country, 60), email: str(L.email || old.email, 120),
     interest: str(L.project || old.interest, 120), team: str(L.team || old.team, 40), score: str(L.score || old.score, 10), language: "English",
     interests: [...new Set([...(old.interests || []), ...(L.project ? [str(L.project, 80)] : [])])].slice(0, 12),
-    summary: str(L.summary || old.summary, 300), first: old.first || new Date().toISOString(), last: new Date().toISOString(),
+    // Marked so they are never mistaken for real clients: the number is the demo's made-up one.
+    phone: wa, summary: "[WhatsApp demo, made-up number] " + str((L.summary || old.summary || "").replace(/^\[WhatsApp demo[^\]]*\]\s*/, ""), 260),
+    first: old.first || new Date().toISOString(), last: new Date().toISOString(),
     chat: msgs.length ? msgs : old.chat || [], visits: old.visits || 1, demo: true };
   await st.put("leads", all); return { ok: true, id };
 }
