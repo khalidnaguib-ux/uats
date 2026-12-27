@@ -126,7 +126,7 @@ export class LeadStore extends DurableObject {
 const leadStore = env => env.LEADS.get(env.LEADS.idFromName("main"));
 const KB = () => SYSTEM.slice(SYSTEM.indexOf("COMPANY CONTENT"));
 // What the client-facing assistants see: the same content with every course fee taken out, so no price can be quoted.
-const NOFEE = t => t.replace(/ \(\d{3,6}\)/g, "").replace("fees in USD; ", "fees are sent by the team; ");
+const NOFEE = t => t.replace(/^ +\d+\. .*$/gm, l => l.replace(/ \(\d{3,6}\)/g, "")).replace("fees in USD; ", "fees are sent by the team; ");
 const SYSTEM_CHAT = NOFEE(SYSTEM);
 
 async function gemJSON(env, prompt, schema) {
