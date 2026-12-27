@@ -179,6 +179,12 @@ button{font:inherit;cursor:pointer;color:inherit}
 </div>
 
 <script>
+// If anything fails on an older browser, show the reason on screen instead of doing nothing.
+(function(){ function showErr(m){ try{ var d=document.createElement('div'); d.style.cssText='position:fixed;left:8px;right:8px;bottom:140px;z-index:99;background:#B42318;color:#fff;font:13px/1.4 sans-serif;padding:8px 10px;border-radius:10px'; d.textContent='Error: '+m; (document.body||document.documentElement).appendChild(d); setTimeout(function(){ d.remove(); },15000); }catch(x){} }
+  window.addEventListener('error', function(e){ showErr((e.message||'')+' (line '+(e.lineno||'?')+')'); });
+  window.addEventListener('unhandledrejection', function(e){ var r=e.reason; showErr(r&&r.message?r.message:(r&&r.code?r.code:String(r))); }); })();
+</script>
+<script>
 {
 /* ===== Settings ===== */
 // After the Cloudflare Worker is set up, paste its address here, e.g. "https://uts-assistant.yourname.workers.dev"
@@ -347,7 +353,7 @@ function gate(text){
 async function ask(text, passed){
  text = (text||'').trim(); if (!text || busy) return;
  if (!passed && !visitor && msgs.some(m=>m.role==='assistant') && msgs.some(m=>m.role==='user')){
-  if (log.querySelector('.gate')) return;
+  const g0 = log.querySelector('.gate'); if (g0){ g0.scrollIntoView(); const f0 = g0.querySelector('input'); if (f0) f0.focus(); return; }
   show('chat'); q.value=''; q.style.height=''; bubble('user', text); gate(text); return;
  }
  show('chat'); busy = true; send.disabled = true; q.value = ''; q.style.height = '';
