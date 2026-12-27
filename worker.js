@@ -125,6 +125,9 @@ export class LeadStore extends DurableObject {
 }
 const leadStore = env => env.LEADS.get(env.LEADS.idFromName("main"));
 const KB = () => SYSTEM.slice(SYSTEM.indexOf("COMPANY CONTENT"));
+// What the client-facing assistants see: the same content with every course fee taken out, so no price can be quoted.
+const NOFEE = t => t.replace(/ \(\d{3,6}\)/g, "").replace("fees in USD; ", "fees are sent by the team; ");
+const SYSTEM_CHAT = NOFEE(SYSTEM);
 
 async function gemJSON(env, prompt, schema) {
   const base = "https://generativelanguage.googleapis.com/v1beta";
@@ -360,7 +363,7 @@ async function reChat(env, body, json, cors) {
     .map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content.slice(0, 1500) }] }));
   if (!contents.length || contents[contents.length - 1].role !== "user") return json({ error: "no question" }, 400);
   const UA = body.brand === "uats", co = UA ? "United ATS" : "LMD";
-  const kb = UA ? { text: KB().replace(/^COMPANY CONTENT[^\n]*\n/, ""), at: "2026-12-20" } : await reKB(env), src = String(body.src || "").slice(0, 40), K = body.known && typeof body.known === "object" ? body.known : null;
+  const kb = UA ? { text: NOFEE(KB()).replace(/^COMPANY CONTENT[^\n]*\n/, ""), at: "2026-12-20" } : await reKB(env), src = String(body.src || "").slice(0, 40), K = body.known && typeof body.known === "object" ? body.known : null;
   const kv = k => String((K && K[k]) || "").replace(/[\r\n"]/g, " ").slice(0, 60);
   // On real WhatsApp the client's number is always known, so a returning client is never asked again.
   const wa = String(body.wa || "").replace(/[^\d+ ]/g, "").slice(0, 20);
@@ -736,7 +739,7 @@ ${KB()}`,
     if (!contents.length || contents[contents.length - 1].role !== "user") return json({ error: "no question" }, 400);
 
     const payload = {
-      systemInstruction: { parts: [{ text: SYSTEM }] },
+      systemInstruction: { parts: [{ text: SYSTEM_CHAT }] },
       contents,
       generationConfig: { temperature: 0.4, maxOutputTokens: 700, ...NOTHINK },
     };
