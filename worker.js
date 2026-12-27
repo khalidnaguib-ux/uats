@@ -102,7 +102,7 @@ async function withLead(text, contents, base, headers, model) {
     },
   };
   try {
-    const r = await fetch(`${base}/models/${model}:generateContent`, { method: "POST", headers, body: JSON.stringify(body) });
+    const r = await fetch(`${base}/models/${model}:generateContent`, { method: "POST", headers, body: JSON.stringify(body), signal: AbortSignal.timeout(10000) });
     if (!r.ok) return text;
     const d = await r.json();
     const lead = JSON.parse((d?.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join(""));
@@ -738,20 +738,26 @@ ${KB()}`,
     const payload = {
       systemInstruction: { parts: [{ text: SYSTEM }] },
       contents,
-      generationConfig: { temperature: 0.4, maxOutputTokens: 700 },
+      generationConfig: { temperature: 0.4, maxOutputTokens: 700, ...NOTHINK },
     };
 
     const base = "https://generativelanguage.googleapis.com/v1beta";
     const headers = { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY };
-    const models = env.MODEL ? [env.MODEL] : await pickModels(base, headers);
+    const models = env.MODEL ? [env.MODEL] : await reModels(env);   // quickest models first (same order as the WhatsApp demos)
     let detail = "no model available";
     let busyCount = 0;
     const tries = [];
     for (const model of models) {
       for (let attempt = 0; attempt < 2; attempt++) {
-        const r = await fetch(`${base}/models/${model}:generateContent`, { method: "POST", headers, body: JSON.stringify(payload) });
+        let r;   // a model that does not answer within 15 s is skipped, so the visitor never waits forever
+        try { r = await fetch(`${base}/models/${model}:generateContent`, { method: "POST", headers, body: JSON.stringify(payload), signal: AbortSignal.timeout(15000) }); }
+        catch (e) { tries.push(`${model}: timeout`); busyCount++; break; }
+        if (r.status === 400 && attempt === 0) {   // a model that refuses "no thinking": once more without it
+          const t = await r.clone().text();
+          if (/thinking/i.test(t)) { delete payload.generationConfig.thinkingConfig; continue; }
+        }
         if (r.ok) {
-          const d = await r.json();
+          let d; try { d = await r.json(); } catch (e) { tries.push(`${model}: cut off`); break; }
           const text = (d?.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim();
           if (text) return json({ text: await withLead(text, contents, base, headers, model), model });
           tries.push(`${model}: empty`);
