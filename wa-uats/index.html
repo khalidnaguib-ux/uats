@@ -132,7 +132,7 @@ textarea{flex:1;border:0;background:none;resize:none;font:inherit;color:var(--in
   <p>It answers from unitedats.com, around the clock, and sends each enquiry to the right United ATS team with the details already collected.</p>
   <ol>
    <li>Ask about a service, such as flight procedure design, aeronautical surveys or eTOD.</li>
-   <li>Give your name, organisation and country, and ask for a proposal or a training course.</li>
+   <li>Give your name, email, organisation and country, and ask for a proposal or a training course.</li>
    <li>Watch the enquiry arrive on the right, scored and routed to the team.</li>
   </ol>
   <small>Prepared by Khalid Naguib. Concept demo, not an official United ATS service. English only for now. Prices and commitments are never quoted.</small>
@@ -366,7 +366,7 @@ function gotLead(l) {
  const reqs = hit ? oldR.map(r => r === hit ? { ...r, ...req } : r) : oldR.concat([req]);
  const nl = { ...old, ...person, reqs, src: src || old.src, chat: chatId(), at: Date.now(), first: old.first || Date.now(), fresh: true };
  REQ.forEach(k => delete nl[k]);
- if (!isBroker(req) && (nl.name || nl.phone)) { if (nl.name) me = { name: nl.name || "", phone: waPhone, project: req.project || me.project || "", request: req.request || "", language: nl.language || "" }; LS.set("ua_me", me); }
+ if (!isBroker(req) && (nl.name || nl.phone)) { if (nl.name) me = { name: nl.name || "", email: nl.email || me.email || "", phone: waPhone, project: req.project || me.project || "", request: req.request || "", language: nl.language || "" }; LS.set("ua_me", me); }
  const changed = JSON.stringify({ ...old, at: 0, fresh: 0 }) !== JSON.stringify({ ...nl, at: 0, fresh: 0 });
  if (!changed) return;
  leads[id] = nl; LS.set("ua_leads", leads);
@@ -395,7 +395,7 @@ function salesHTML() {
  <div class="kpis"><div class="kpi"><b style="color:var(--hot)">${view === "team" ? n("hot") : L.filter(x => rk(best(x)) === 0).length}</b><span>Hot ${view === "team" ? "requests" : "clients"}</span></div><div class="kpi"><b style="color:var(--warm)">${view === "team" ? n("warm") : L.filter(x => rk(best(x)) === 1).length}</b><span>Warm</span></div><div class="kpi"><b>${L.length}</b><span>Clients</span></div></div>
  <div class="vt"><button data-v="team" class="${view === "team" ? "on" : ""}">By team</button><button data-v="client" class="${view === "client" ? "on" : ""}">By client (360°)</button></div>
  ${view === "team" && teams.length > 1 ? `<div class="vt teams">${["All teams", ...teams].map(t => `<button data-t="${esc(t)}" class="${t === teamF ? "on" : ""}">${esc(t)}</button>`).join("")}</div>` : ""}`;
- const empty = `<div class="empty">No enquiries yet.<br><br>Chat as a client: ask about a service, give your name, organisation and country, and ask for a proposal. The mobile number comes from WhatsApp by itself. The enquiry appears here, scored and sent to the right team.</div>`;
+ const empty = `<div class="empty">No enquiries yet.<br><br>Chat as a client: ask about a service, give your name, email, organisation and country, and ask for a proposal. The mobile number comes from WhatsApp by itself. The enquiry appears here, scored and sent to the right team.</div>`;
  let body;
  if (view === "team") body = show.length ? show.map(({ x, r }) => { const other = [...new Set(reqsOf(x).filter(q => q !== r).map(q => q.team || "Business development"))].filter(t => t !== (r.team || "Business development")), f = flagOf(x);
   return `<div class="lead${x.fresh ? " fresh" : ""}"><div class="lt"><b dir="auto">${esc(x.name || r.client_name || "New contact")}</b><span class="sc ${esc((r.score || "warm").toLowerCase())}">${esc(r.score || "warm")}</span></div>
