@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=Noto+Sans+Arabic:wght@400;600;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#E9EEF5,#060C16);--app:light-dark(#F5F7FB,#0B1424);--ink:light-dark(#0B1B33,#E8EEF6);--soft:light-dark(#5A6A82,#9DAEC6);--card:light-dark(#FFFFFF,#13213A);--line:light-dark(#DDE4EE,#22324D);--deep:#0B2545;--deep2:#163A68;--acc:#F2A23A;--acc-ink:#0B1B33;--bot:light-dark(#FFFFFF,#16284A)}
+:root{color-scheme:light dark;--bg:#E9EEF5;--app:#F5F7FB;--ink:#0B1B33;--soft:#5A6A82;--card:#FFFFFF;--line:#DDE4EE;--deep:#0B2545;--deep2:#163A68;--acc:#F2A23A;--acc-ink:#0B1B33;--bot:#FFFFFF}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;width:100%;max-width:100%;overflow:hidden;overscroll-behavior:none}
@@ -18,6 +18,10 @@ h1,h2,h3{font-family:'Space Grotesk','Noto Sans Arabic',Inter,sans-serif;line-he
 button{font:inherit;cursor:pointer;color:inherit}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* dark colours without light-dark(), so older iPad / iPhone Safari shows them too */
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#060C16;--app:#0B1424;--ink:#E8EEF6;--soft:#9DAEC6;--card:#13213A;--line:#22324D;--bot:#16284A}}
+:root[data-theme=dark]{--bg:#060C16;--app:#0B1424;--ink:#E8EEF6;--soft:#9DAEC6;--card:#13213A;--line:#22324D;--bot:#16284A}
 </style>
 </head>
 <body>
